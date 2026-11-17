@@ -163,6 +163,7 @@ python3 retrieval_evaluator.py queries.json /path/to/docs ground_truth.json --k-
 ## 参考层（references/）
 
 - `references/production_checklist.md` — 15 章生产检查项汇总，上线与重大变更时整表过一遍
+- `references/architecture.md` — 整体架构图（skill 运行层 + RAG 系统层 15 章生命周期）
 - `references/chunking_strategies_comparison.md` — 优化器实现的各策略取舍
 - `references/embedding_model_benchmark.md` — 基准*方法论*（带时效警示的快照）
 - `references/rag_evaluation_framework.md` — 指标定义（faithfulness、relevance、precision/recall/NDCG）
