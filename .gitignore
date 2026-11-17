@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# SkillEvaluator 产物（报告与自动生成的评测脚手架）
+reports/
+evals/
