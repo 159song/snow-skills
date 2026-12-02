@@ -53,6 +53,8 @@ codex plugin add snow-skills@snow-skills
 | `dg-piagent` | buchidonggua/dg-ai-notes（冻结副本） | pi-agent / @earendil-works/pi-coding-agent SDK 开发：创建 agent、自定义工具、企业内网接口接入评估等 |
 | `engineering/*`（20 个） | mattpocock/skills（翻译收录） | TDD、代码评审、领域建模、诊断 bug、spec/工单流等工程方法论 |
 | `productivity/*`（7 个） | mattpocock/skills（翻译收录） | grilling 追问、教学、交接、写作等生产力 skill |
+| `productivity/learn-socratic` | janestreet/agent_skills 的 `socratic-tutor`（翻译收录，已改名） | 苏格拉底式辅导：摸底定级、0–5 级技能图、一次只问一个问题、间隔复习、结业考核 |
+| `productivity/i-have-adhd` | ayghri/i-have-adhd（翻译收录，只收核心 skill） | 手动开启的输出规则：第一行给下一步动作、多步编号、每轮重述状态、不跑题 |
 | `books/*`（14 个） | ciembor/agent-rules-books（冻结副本） | 14 本经典软件工程书提炼的规则集（mini/nano/full 三档）：整洁代码、整洁架构、DDD 三部曲、重构、DDIA、PoEAA、发布！、程序员修炼之道等 |
 
 ## 结构
@@ -66,7 +68,7 @@ skills/
   dg-piagent/
   explain/          # 四级讲解
   engineering/      # mattpocock 工程类
-  productivity/     # mattpocock 生产力类
+  productivity/     # 生产力类（mattpocock、learn-socratic、i-have-adhd）
   books/            # agent-rules-books 经典书籍规则集（14 本，mini/nano/full 三档）
 ```
 
@@ -76,6 +78,8 @@ skills/
 - **mattpocock/skills**：Matt Pocock 的工程方法论 skill（MIT，翻译收录稳定集）
 - **buchidonggua/dg-ai-notes**：`dg-piagent` 即其 `skills/dg-piagent`（MIT，冻结副本）；其 references 内含 Pi-Agent 教程的 Python 改写版与 `earendil-works/pi`（MIT）SDK 文档摘编
 - **ciembor/agent-rules-books**：`books/*` 即其 14 本书规则集（MIT，冻结副本 v0.6）；规则正文（mini/nano/full）保持英文原文，`SKILL.md` 入口重写为中文 description 以统一触发体验。规则为社区提炼、非原书替代品
+- **janestreet/agent_skills**：`learn-socratic` 译自其 `socratic-tutor`（MIT）
+- **ayghri/i-have-adhd**：`i-have-adhd` 译自其 `skills/i-have-adhd/SKILL.md`（MIT）；上游的常驻钩子、评测与多工具安装适配未收录
 
 mattpocock 系列与 `dg-piagent` 为冻结副本（vendor），上游更新需手动同步；`rag-lifecycle` 为原创重设计，不再跟随上游。详见 `LICENSE` 中的版权声明。
 
