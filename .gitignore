@@ -4,4 +4,4 @@ __pycache__/
 
 # SkillEvaluator 产物（报告与自动生成的评测脚手架）
 reports/
-evals/
+/evals/
