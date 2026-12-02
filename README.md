@@ -138,6 +138,10 @@ skills/
 
 本仓库的全部内容从现在起独立演进，不再与任何上游同步；上面只记录出处。详见 `LICENSE` 中的版权声明。
 
+## 发布
+
+开发在私有仓库 `zxsong111/snow-skills` 进行。main 每次有新提交，`.github/workflows/mirror.yml` 会把它快进推送到公开仓库 `159song/snow-skills`，上面的安装命令装到的就是那里的内容。推送从不强制：公开仓库的 main 如果多出了这边没有的提交，镜像任务会失败，需要人来处理。
+
 ## License
 
 MIT（含上游版权声明，见 `LICENSE`）。
