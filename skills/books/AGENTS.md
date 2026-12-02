@@ -2,7 +2,7 @@
 
 ## 职责与边界
 
-收录 [ciembor/agent-rules-books](https://github.com/ciembor/agent-rules-books)（MIT）的 14 本书规则集，作为**冻结副本（vendor）**。每本书提炼为一套可加载的工程决策规则，供 AI 代理在设计、实现、重构、评审等任务中按需取用。规则是社区对原书的提炼而非替代品，不复述原书原文。
+收录 [ciembor/agent-rules-books](https://github.com/ciembor/agent-rules-books)（MIT）的 14 本书规则集。内容源自上游 v0.6，已独立演进，不再与上游同步。每本书提炼为一套可加载的工程决策规则，供 AI 代理在设计、实现、重构、评审等任务中按需取用。规则是社区对原书的提炼而非替代品，不复述原书原文。
 
 本目录不涉及 RAG（见 `../rag-lifecycle`）、具体工程流程方法论（见 `../engineering/`）。
 
@@ -25,15 +25,14 @@ books/<book-name>/
 
 ## 关键依赖与数据流
 
-无外部依赖，纯 Markdown。上游版本：v0.6（commit `893a88a`，2026-09-10）。
+无外部依赖，纯 Markdown。出处：上游 v0.6（commit `893a88a`，2026-09-10）。
 
-## 同步与验证
+## 验证
 
-- 上游更新需手动同步：clone 上游 → 对比 `<name>.{mini,nano}.md` 与 `<name>.md` → 仅覆盖三个规则文件 → **不要**覆盖 `SKILL.md`（中文入口由本仓库维护）。
 - 验证：`python3 -c "import json;json.load(open('.claude-plugin/plugin.json'))"` 确认清单合法；确认每个目录都含 4 个文件且 `SKILL.md` 的 name 与目录名一致。
 - 新增/删除书时，同步更新 `.claude-plugin/plugin.json` 的 skills 数组与仓库 `README.md` 收录表。
 
 ## 本目录特有约定
 
-- 规则正文保持英文冻结，不做翻译（370KB+ 的密集规则翻译易失真，且会破坏与上游的可比性）；中文仅用于 `SKILL.md` 入口。
+- 规则正文保持英文，不做翻译（370KB+ 的密集规则翻译易失真）；中文仅用于 `SKILL.md` 入口。
 - frontmatter 必须带 `license: MIT`，保留上游版权归属（见仓库 `LICENSE` 第 4 条）。

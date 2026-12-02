@@ -1,6 +1,10 @@
 # snow-skills
 
-仓库根目录是一个名为 `snow-skills` 的插件。Claude Code 和 Codex 共用 `skills/` 中的全部技能。
+仓库根目录是一个名为 `snow-skills` 的插件，Claude Code 和 Codex 共用 `skills/` 中的全部技能。它分三层：
+
+- **编排入口 `orchestra-auto`**：把一项开发任务分类到唯一的路由，把每一步派给隔离 worktree 里的 worker，自己只做路由、中转提问和验收。需要 [Orca](https://www.onorca.dev/)。
+- **流程 `engineering/*` 与 `productivity/*`**：访谈、调研、原型、写规格、拆票、TDD 实施、评审、复盘。`orchestra-auto` 驱动的就是这些 skill；没有 Orca 时它们可以单独手动使用。
+- **知识包**：`rag-lifecycle`、`dg-piagent`、`books/*`、`explain`、`learn-socratic`，按需使用，与编排无关。
 
 ## 安装
 
@@ -38,6 +42,30 @@ codex plugin add snow-skills@snow-skills
 
 要在 Codex 自动使用 `ste-80`，通过 `/hooks` 查看并信任 snow-skills 的 SessionStart 钩子，再开启新会话。该钩子通过 `sed` 读取插件内的同一份风格正文。技能可以独立于该钩子使用。
 
+## 首次使用
+
+只用单个 skill 时不需要任何准备。要用 `orchestra-auto` 编排时：
+
+1. **安装 Orca**，版本 1.4.277 或更高，并确认 `orca --version` 能运行。没有 Orca 时，`orchestra-auto` 只说一句「未检测到 Orca，本次不走编排」，然后按普通方式完成任务；版本偏低时提醒一次并继续。
+2. **在目标仓库里运行一次 `/snow-skills:setup-snow-skills`**。它配置 issue tracker、triage 标签和领域文档的位置，工程类 skill 依赖这些配置。
+3. **（可选）指定 worker 用哪个 agent**。有三种方式，优先级从高到低：
+
+   - **单次指定**：在请求里直接说，例如「用 codex 跑：给登录接口加限流」。只对这一次编排生效。
+   - **设默认值**：用环境变量，规划类和实施类可以分开设。
+
+     ```bash
+     export ORCHESTRA_AGENT_PLAN=claude   # 调研、设计、写规格、拆票等规划类任务
+     export ORCHESTRA_AGENT_IMPL=codex    # 实施类任务
+     ```
+
+   - **都不设**：每次编排开始前问你一次，Orca 的默认 agent 排在第一个。
+
+   取值必须是 Orca 里已启用的 agent。
+
+之后直接描述任务即可，例如「给登录接口加限流」。`orchestra-auto` 会自动触发，先告诉你进入了哪条路由，再派 worker。不确定该用哪个 skill 时，运行 `/snow-skills:ask-snow`。
+
+`orchestra-auto` 始终使用本插件自带的流程 skill，不使用 `~/.claude/skills` 或 `~/.agents/skills` 里的同名 skill。
+
 ## 默认输出风格
 
 启用插件后，Claude Code 自动使用 `ste-80`，覆盖当前选择的输出风格。日常回答默认使用中文，审查和排障优先给出结论与证据。头脑风暴、产品命名和架构备选探索先展开不同方向，要求选型时再给建议。需要展开时可以直接说“详细解释”。原有的 Claude Code 工程指令继续生效。
@@ -69,26 +97,31 @@ codex plugin add snow-skills@snow-skills
 
 | Skill | 来源 | 说明 |
 |---|---|---|
+| `orchestra-auto` | whutlichao/orchestra-auto 的中文包（已改名，独立演进） | 编排入口：17 条路由（R0–R16）、隔离 worktree 里的 worker、派前预检、验收门禁、台账与进度看板。需要 Orca |
 | `explain` | 原创 | 手动调用，从四种形式中选择本次讲解的级别 |
 | `rag-lifecycle` | rag-architect + rag-skills 合并重排，融入《生产级 RAG 系统》 | RAG 全生命周期：需求分析、选型设计、构建、生产化运维：3 个确定性 Python 工具 + 43 篇指南 + 15 章生产检查清单 |
-| `dg-piagent` | buchidonggua/dg-ai-notes（冻结副本） | pi-agent / @earendil-works/pi-coding-agent SDK 开发：创建 agent、自定义工具、企业内网接口接入评估等 |
-| `engineering/*`（20 个） | mattpocock/skills（翻译收录） | TDD、代码评审、领域建模、诊断 bug、spec/工单流等工程方法论 |
-| `productivity/*`（6 个） | mattpocock/skills（翻译收录） | grilling 追问、交接、问卷、写作等生产力 skill |
+| `dg-piagent` | 源自 buchidonggua/dg-ai-notes，已独立演进 | pi-agent / @earendil-works/pi-coding-agent SDK 开发：创建 agent、自定义工具、企业内网接口接入评估等 |
+| `engineering/*`（20 个） | 源自 mattpocock/skills（翻译），已独立演进 | TDD、代码评审、领域建模、诊断 bug、spec/工单流等工程方法论；`ask-snow` 是路由器，`setup-snow-skills` 做仓库级配置 |
+| `productivity/*`（6 个） | 源自 mattpocock/skills（翻译），已独立演进 | grilling 追问、交接、问卷、写作等生产力 skill |
 | `productivity/learn-socratic` | janestreet/agent_skills 的 `socratic-tutor`（翻译收录，已改名），完整模式为原创并吸收了 mattpocock 的 `teach` | 苏格拉底式辅导：摸底定级、0–5 级技能图、一次只问一个问题、间隔复习、结业考核。简单模式只在对话里进行；完整模式建工作区、进度面板和讲解页，见[上文](#用-learn-socratic-学习) |
 | `productivity/i-have-adhd` | ayghri/i-have-adhd（翻译收录，只收核心 skill） | 手动开启的输出规则：第一行给下一步动作、多步编号、每轮重述状态、不跑题 |
-| `books/*`（14 个） | ciembor/agent-rules-books（冻结副本） | 14 本经典软件工程书提炼的规则集（mini/nano/full 三档）：整洁代码、整洁架构、DDD 三部曲、重构、DDIA、PoEAA、发布！、程序员修炼之道等 |
+| `books/*`（14 个） | 源自 ciembor/agent-rules-books，已独立演进 | 14 本经典软件工程书提炼的规则集（mini/nano/full 三档）：整洁代码、整洁架构、DDD 三部曲、重构、DDIA、PoEAA、发布！、程序员修炼之道等 |
 
 ## 结构
 
 ```
 .claude-plugin/     # 共享 marketplace 和 Claude Code 清单
 .codex-plugin/      # Codex 插件清单与启动钩子
+.github/workflows/  # CI：Linux 与 macOS 上运行 tests/
+docs/orchestra-auto/design/  # orchestra-auto 的设计文档
 output-styles/      # 两端共用的表达规则
+tests/              # orchestra-auto 脚本与 learn-socratic 完整模式的测试（只用标准库）
 skills/
+  orchestra-auto/   # 编排入口（SKILL.md + references/ + scripts/ + evals/）
   rag-lifecycle/    # RAG 全生命周期 skill（SKILL.md + 工具 + guides/ + 生产检查清单）
   dg-piagent/
   explain/          # 四级讲解
-  engineering/      # mattpocock 工程类
+  engineering/      # 工程流程类（源自 mattpocock/skills）
   productivity/     # 生产力类（mattpocock、learn-socratic、i-have-adhd）
   books/            # agent-rules-books 经典书籍规则集（14 本，mini/nano/full 三档）
 ```
@@ -96,13 +129,14 @@ skills/
 ## 来源与致谢
 
 - **rag-architect / rag-skills**：RAG 专题指南合集（MIT），其指南经翻译合并进入 `rag-lifecycle`，并按《生产级 RAG 系统——从架构到 Python 实现》的 15 章生命周期重新组织，新增数据模型、可验证引用、安全威胁模型、可观测性与生产检查清单
-- **mattpocock/skills**：Matt Pocock 的工程方法论 skill（MIT，翻译收录稳定集）；其 `teach` 已并入 `learn-socratic` 的完整模式，不再单独收录
-- **buchidonggua/dg-ai-notes**：`dg-piagent` 即其 `skills/dg-piagent`（MIT，冻结副本）；其 references 内含 Pi-Agent 教程的 Python 改写版与 `earendil-works/pi`（MIT）SDK 文档摘编
-- **ciembor/agent-rules-books**：`books/*` 即其 14 本书规则集（MIT，冻结副本 v0.6）；规则正文（mini/nano/full）保持英文原文，`SKILL.md` 入口重写为中文 description 以统一触发体验。规则为社区提炼、非原书替代品
+- **whutlichao/orchestra-auto**：`orchestra-auto` 源自其中文包 `orchestra-auto-zh`（MIT，提交 `53da6c4`），连同测试和五份设计文档；路径解析、入口检查和 agent 选择已按本插件改写
+- **mattpocock/skills**：Matt Pocock 的工程方法论 skill（MIT，翻译收录稳定集）；`ask-matt`、`setup-matt-pocock-skills` 已改名为 `ask-snow`、`setup-snow-skills`；其 `teach` 已并入 `learn-socratic` 的完整模式，不再单独收录
+- **buchidonggua/dg-ai-notes**：`dg-piagent` 源自其 `skills/dg-piagent`（MIT）；其 references 内含 Pi-Agent 教程的 Python 改写版与 `earendil-works/pi`（MIT）SDK 文档摘编
+- **ciembor/agent-rules-books**：`books/*` 源自其 14 本书规则集（MIT，v0.6）；规则正文（mini/nano/full）保持英文原文，`SKILL.md` 入口重写为中文 description 以统一触发体验。规则为社区提炼、非原书替代品
 - **janestreet/agent_skills**：`learn-socratic` 的提问与评估规则译自其 `socratic-tutor`（MIT）
 - **ayghri/i-have-adhd**：`i-have-adhd` 译自其 `skills/i-have-adhd/SKILL.md`（MIT）；上游的常驻钩子、评测与多工具安装适配未收录
 
-mattpocock 系列与 `dg-piagent` 为冻结副本（vendor），上游更新需手动同步；`rag-lifecycle` 为原创重设计，不再跟随上游。详见 `LICENSE` 中的版权声明。
+本仓库的全部内容从现在起独立演进，不再与任何上游同步；上面只记录出处。详见 `LICENSE` 中的版权声明。
 
 ## License
 

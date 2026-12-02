@@ -40,7 +40,7 @@ triage 期间发到 issue tracker 的每条评论或 issue **必须**以这段�
 
 每个被 triage 过的 issue 应恰好带一个类别角色和一个状态角色。如果状态角色冲突，先标出来问维护者，再做任何别的事。
 
-这些是规范化的角色名。issue tracker 里实际使用的标签字符串可能不同。映射应该已经提供给你了。如果没有，让用户运行 `/setup-matt-pocock-skills`。
+这些是规范化的角色名。issue tracker 里实际使用的标签字符串可能不同。映射应该已经提供给你了。如果没有，让用户运行 `/setup-snow-skills`。
 
 状态迁移：未打标签的 issue 通常先进 `needs-triage`；从那里进入 `needs-info`、`ready-for-agent`、`ready-for-human` 或 `wontfix`。报告者回复后，`needs-info` 回到 `needs-triage`。维护者随时可以推翻；看起来异常的迁移要先标出来问过再继续。
 

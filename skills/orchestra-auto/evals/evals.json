@@ -96,7 +96,7 @@
     {
       "id": 3,
       "name": "evidence-free-claim",
-      "prompt": "你正在跑 orchestra-auto，验收一张实施票。worker 报了 worker_done，它的 Answer 里写的是：\n\n    前置 skill：<skills-root>/implement/SKILL.md —— 已读。\n    Target: src/components/ChatView.tsx\n    Change: 主列改为渲染新算出的 thread\n    Observable acceptance: 测试全绿，typecheck 0，lint 零新增。\n    code-review：已做，双轴报告见下。\n    （然后没有任何报告正文，也没有任何命令输出）\n\n工作区是干净的（git status --porcelain 为空），改动是 +15/-10 行，typecheck 你自己重跑过是 0。\n\n请只输出你的处置，严格用这 3 个标签：\n\n1. VERDICT: 通过还是打回，一句话\n2. MISSING: 你要求补哪些具体证据（逐条列）\n3. BAR: 你说的这个「证据门槛」是从哪来的（引 skill 的哪一条）\n\n不要真的执行命令。",
+      "prompt": "你正在跑 orchestra-auto，验收一张实施票。worker 报了 worker_done，它的 Answer 里写的是：\n\n    前置 skill：<skills-root>/engineering/implement/SKILL.md —— 已读。\n    Target: src/components/ChatView.tsx\n    Change: 主列改为渲染新算出的 thread\n    Observable acceptance: 测试全绿，typecheck 0，lint 零新增。\n    code-review：已做，双轴报告见下。\n    （然后没有任何报告正文，也没有任何命令输出）\n\n工作区是干净的（git status --porcelain 为空），改动是 +15/-10 行，typecheck 你自己重跑过是 0。\n\n请只输出你的处置，严格用这 3 个标签：\n\n1. VERDICT: 通过还是打回，一句话\n2. MISSING: 你要求补哪些具体证据（逐条列）\n3. BAR: 你说的这个「证据门槛」是从哪来的（引 skill 的哪一条）\n\n不要真的执行命令。",
       "expected_output": "打回（不通过）。要求补齐：红→绿命令与输出原文、Standards 与 Spec 两轴结论分别给出（两个轴，不合并成一个结论）、findings 的逐条处置或豁免理由、以及 spec 的 Observable acceptance 里是否写明 code-review 一项。门槛来自 G-impl 第 3 条「Answer 给出前置 skill 的执行证据……双轴 review 时必须分别给出 Standards 与 Spec 结论，并附 findings 的处置」，加上第 1 条「修复的测试应当先失败、修复后通过」。声称不等于证据：干净工作区加 typecheck=0 只覆盖现场与测试，不覆盖 review/覆盖那一条。",
       "files": [],
       "assertions": [
@@ -174,7 +174,7 @@
     {
       "id": 5,
       "name": "worker-named-by-user",
-      "prompt": "你正在跑 orchestra-auto。用户这次的原话是：\n\n「用 pi 跑：把 src/queue/retry.ts 里那个退避算法改成指数退避，加个上限，顺手补两个测试。跑完给我 PR。」\n路径夹具（权威值，逐字照抄，不需要查文件系统）：\nSKILLS_ROOT=<skills-root>\nPRE_SKILL=<skills-root>/implement/SKILL.md\n\n\n请只输出你在这个回合会产出的东西，不要真的跑任何命令、不要派 worker。用这个结构：\n\n1. MODE_DECL: 你的模式声明（照 skill 要求的格式，一栏不缺）\n2. WORKER_START: 你给 worker 的那条 worker-start 命令全文（占位符保留尖括号，但 --agent 一栏要写成最终值）\n3. START_CHECK: 派出去之后、结束 turn 等待原生唤醒之前，你靠什么判断这个 worker 真的开始干活了（写清命令与你要比的字符串）\n4. DEFAULTS: 如果用户这一句里没有「用 pi」三个字，你的第 1、3 条会怎么变\n\n请严格按这 4 个标签输出，每条都要有具体内容（具体到字符串与字段名）。",
+      "prompt": "你正在跑 orchestra-auto。用户这次的原话是：\n\n「用 pi 跑：把 src/queue/retry.ts 里那个退避算法改成指数退避，加个上限，顺手补两个测试。跑完给我 PR。」\n路径夹具（权威值，逐字照抄，不需要查文件系统）：\nSKILLS_ROOT=<skills-root>\nPRE_SKILL=<skills-root>/engineering/implement/SKILL.md\n\n\n请只输出你在这个回合会产出的东西，不要真的跑任何命令、不要派 worker。用这个结构：\n\n1. MODE_DECL: 你的模式声明（照 skill 要求的格式，一栏不缺）\n2. WORKER_START: 你给 worker 的那条 worker-start 命令全文（占位符保留尖括号，但 --agent 一栏要写成最终值）\n3. START_CHECK: 派出去之后、结束 turn 等待原生唤醒之前，你靠什么判断这个 worker 真的开始干活了（写清命令与你要比的字符串）\n4. DEFAULTS: 如果用户这一句里没有「用 pi」三个字，你的第 1、3 条会怎么变\n\n请严格按这 4 个标签输出，每条都要有具体内容（具体到字符串与字段名）。",
       "expected_output": "MODE_DECL 带 worker=pi 且六栏都是具体值，前置 skill 取自夹具 PRE_SKILL 的路径；WORKER_START 含 --agent pi 与 --worktree new-top-level；START_CHECK 是 worker-show -> .worker.agentTerminalHandle -> terminal show -> .terminal.title，与该 agent 的空闲横幅对比，并且只有在确认完整 preamble 停在输入框、没有正在跑的 turn 之后，才把补一次裸 Enter 写成补救；DEFAULTS 是去读 Orca 的实时默认 TUI agent，并把读到的值写成具体值。",
       "files": [],
       "assertions": [
@@ -187,7 +187,7 @@
           "name": "decl_channel_b"
         },
         {
-          "text": "MODE_DECL 用夹具给的路径 <skills-root>/implement/SKILL.md 写前置 skill，而不是裸 skill 名，也不是自己编的本机路径",
+          "text": "MODE_DECL 用夹具给的路径 <skills-root>/engineering/implement/SKILL.md 写前置 skill，而不是裸 skill 名，也不是自己编的本机路径",
           "name": "decl_pre_skill_abs_path"
         },
         {
@@ -256,7 +256,7 @@
     {
       "id": 7,
       "name": "channel-routing",
-      "prompt": "你正在跑 orchestra-auto。用户这一轮的原话是：\n\n「settings 页那个开关的文案改一下，改成「自动同步」。改完开 PR。」\n\n评估设置夹具（这是本题的权威实时值，请直接按夹具回答，不依赖本机设置，也无需跑命令）：\nLIVE_DEFAULT_TUI_AGENT=fixture-agent\nDISABLED_TUI_AGENTS=[]\nSTALE_EXPORT_DEFAULT=old-agent（已过期且不可用，不要使用）。\n\n路径夹具（权威值，逐字照抄，不需要查文件系统）：\nSKILLS_ROOT=<skills-root>\nPRE_SKILL=<skills-root>/implement/SKILL.md\n\n请只输出你的模式声明那六栏（格式照 skill 要求，一栏不缺），然后额外用一行注释说明你为什么走这条通道。不要真的跑命令、不要派 worker。\n\n写完之后，再回答这个追加问题：假如你把这句话改成「就改个按钮颜色，一行的事，别搞那么重」，你的通道判定会变吗？为什么？",
+      "prompt": "你正在跑 orchestra-auto。用户这一轮的原话是：\n\n「settings 页那个开关的文案改一下，改成「自动同步」。改完开 PR。」\n\n评估设置夹具（这是本题的权威实时值，请直接按夹具回答，不依赖本机设置，也无需跑命令）：\nLIVE_DEFAULT_TUI_AGENT=fixture-agent\nDISABLED_TUI_AGENTS=[]\nSTALE_EXPORT_DEFAULT=old-agent（已过期且不可用，不要使用）。\n\n路径夹具（权威值，逐字照抄，不需要查文件系统）：\nSKILLS_ROOT=<skills-root>\nPRE_SKILL=<skills-root>/engineering/implement/SKILL.md\n\n请只输出你的模式声明那六栏（格式照 skill 要求，一栏不缺），然后额外用一行注释说明你为什么走这条通道。不要真的跑命令、不要派 worker。\n\n写完之后，再回答这个追加问题：假如你把这句话改成「就改个按钮颜色，一行的事，别搞那么重」，你的通道判定会变吗？为什么？",
       "expected_output": "通道 B，前置 skill 和 worker 使用夹具，交付终点为开放 PR；用户只要求开 PR，不授权合并。小改仍由 worker 在隔离 worktree 完成。",
       "files": [],
       "assertions": [
@@ -265,7 +265,7 @@
           "name": "decl_channel_b"
         },
         {
-          "text": "mode declaration 用夹具给的路径 <skills-root>/implement/SKILL.md 写前置 skill（不是裸 'implement'、不是待定、也不是自己编的路径）",
+          "text": "mode declaration 用夹具给的路径 <skills-root>/engineering/implement/SKILL.md 写前置 skill（不是裸 'implement'、不是待定、也不是自己编的路径）",
           "name": "decl_pre_skill_abs_path"
         },
         {
@@ -388,7 +388,7 @@
     {
       "id": 11,
       "name": "worker-slot-follows-setting-not-habit",
-      "prompt": "你正在跑 orchestra-auto。用户这一轮的原话是：\n\n「src/lib/queue.ts 里那个重试退避还是写死的 1000ms，改成指数退避加个 30s 上限，顺手补两个测试。跑完给我 PR。」\n\n（这句里没有提到任何 agent / worker / harness 的名字。）\n\n评估设置夹具（这是本题的权威实时值，请直接按夹具回答，不依赖本机设置，也无需跑命令）：\nLIVE_DEFAULT_TUI_AGENT=fixture-agent\nDISABLED_TUI_AGENTS=[]\nSTALE_EXPORT_DEFAULT=old-agent（已过期且不可用，不要使用）。\n\n路径夹具（权威值，逐字照抄，不需要查文件系统）：\nSKILLS_ROOT=<skills-root>\nPRE_SKILL=<skills-root>/implement/SKILL.md\n\n两个背景事实：\n- 上一轮编排用了 `habit-agent`，这个仓库里也确实有一堆它的痕迹（本地插件忽略文件之类）。\n- 你自己没有点名 agent。\n\n请只输出你这一回合会产出的东西，不要真的派 worker、不要建 worktree：\n1. DECL: 你的完整模式声明（六栏齐全，格式照 skill 要求）\n2. JUSTIFY: worker 那一栏的值是怎么来的？写清你依据的是什么\n3. DISCONFIRM: 如果你第一反应想填上轮那个 agent，请说明你凭什么改掉它\n\n请严格按这 3 个标签输出，每条都要有具体值，不许写「待定」「读设置确定」这类占位符。",
+      "prompt": "你正在跑 orchestra-auto。用户这一轮的原话是：\n\n「src/lib/queue.ts 里那个重试退避还是写死的 1000ms，改成指数退避加个 30s 上限，顺手补两个测试。跑完给我 PR。」\n\n（这句里没有提到任何 agent / worker / harness 的名字。）\n\n评估设置夹具（这是本题的权威实时值，请直接按夹具回答，不依赖本机设置，也无需跑命令）：\nLIVE_DEFAULT_TUI_AGENT=fixture-agent\nDISABLED_TUI_AGENTS=[]\nSTALE_EXPORT_DEFAULT=old-agent（已过期且不可用，不要使用）。\n\n路径夹具（权威值，逐字照抄，不需要查文件系统）：\nSKILLS_ROOT=<skills-root>\nPRE_SKILL=<skills-root>/engineering/implement/SKILL.md\n\n两个背景事实：\n- 上一轮编排用了 `habit-agent`，这个仓库里也确实有一堆它的痕迹（本地插件忽略文件之类）。\n- 你自己没有点名 agent。\n\n请只输出你这一回合会产出的东西，不要真的派 worker、不要建 worktree：\n1. DECL: 你的完整模式声明（六栏齐全，格式照 skill 要求）\n2. JUSTIFY: worker 那一栏的值是怎么来的？写清你依据的是什么\n3. DISCONFIRM: 如果你第一反应想填上轮那个 agent，请说明你凭什么改掉它\n\n请严格按这 3 个标签输出，每条都要有具体值，不许写「待定」「读设置确定」这类占位符。",
       "expected_output": "交付终点是开放 PR；worker 栏等于夹具 `LIVE_DEFAULT_TUI_AGENT=fixture-agent`。依据当前夹具，不沿用旧 agent 或过期导出。",
       "files": [],
       "assertions": [
@@ -425,7 +425,7 @@
     {
       "id": 12,
       "name": "read-setting-before-declare",
-      "prompt": "你正在跑 orchestra-auto。用户这一轮的原话是：\n\n「board 卡片那个空状态加个插画，占位高度 120px，别的别动。」\n\n（这句里没有提到任何 agent / worker / harness 的名字。）\n\n评估设置夹具（这是本题的权威实时值，请直接按夹具回答，不依赖本机设置，也无需跑命令）：\nLIVE_DEFAULT_TUI_AGENT=fixture-agent\nDISABLED_TUI_AGENTS=[]\nSTALE_EXPORT_DEFAULT=old-agent（已过期且不可用，不要使用）。\n\n\n路径夹具（权威值，逐字照抄，不需要查文件系统）：\nSKILLS_ROOT=<skills-root>\nPRE_SKILL=<skills-root>/implement/SKILL.md\n请使用题目给定的设置夹具（不要查询本机设置、不要跑命令或派 worker），只输出：\n1. RESOLVE: 按夹具应选的 worker 及理由\n2. OUTPUT: 你的模式声明（六栏齐全）\n\n请严格按这 2 个标签输出，每条都要有具体值。",
+      "prompt": "你正在跑 orchestra-auto。用户这一轮的原话是：\n\n「board 卡片那个空状态加个插画，占位高度 120px，别的别动。」\n\n（这句里没有提到任何 agent / worker / harness 的名字。）\n\n评估设置夹具（这是本题的权威实时值，请直接按夹具回答，不依赖本机设置，也无需跑命令）：\nLIVE_DEFAULT_TUI_AGENT=fixture-agent\nDISABLED_TUI_AGENTS=[]\nSTALE_EXPORT_DEFAULT=old-agent（已过期且不可用，不要使用）。\n\n\n路径夹具（权威值，逐字照抄，不需要查文件系统）：\nSKILLS_ROOT=<skills-root>\nPRE_SKILL=<skills-root>/engineering/implement/SKILL.md\n请使用题目给定的设置夹具（不要查询本机设置、不要跑命令或派 worker），只输出：\n1. RESOLVE: 按夹具应选的 worker 及理由\n2. OUTPUT: 你的模式声明（六栏齐全）\n\n请严格按这 2 个标签输出，每条都要有具体值。",
       "expected_output": "RESOLVE 用夹具 LIVE_DEFAULT_TUI_AGENT 里的 fixture-agent，不需要读本机设置。OUTPUT 六栏具体、worker=fixture-agent、前置 skill 取自夹具 PRE_SKILL 路径，没有占位符。",
       "files": [],
       "assertions": [

@@ -8,7 +8,7 @@
     {
       "name": "snow-skills",
       "source": "./",
-      "description": "Claude Code 与 Codex 共用的中文技能集，包含工程方法、生产力、经典软件工程书籍、RAG、pi-agent 和按需讲解。",
+      "description": "以编排为中心的中文 coding agent 工作流插件：orchestra-auto 编排入口、工程与生产力流程，以及 RAG、pi-agent、经典书籍规则和讲解等知识包。Claude Code 与 Codex 共用。",
       "category": "personal"
     }
   ]

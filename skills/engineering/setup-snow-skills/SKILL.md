@@ -1,10 +1,10 @@
 ---
-name: setup-matt-pocock-skills
+name: setup-snow-skills
 description: "为本仓库配置工程 skills：设置 issue tracker、triage 标签词汇表和领域文档布局。在其他工程 skills 首次使用前运行一次。"
 disable-model-invocation: true
 ---
 
-# 初始化 Matt Pocock's Skills
+# 初始化 snow-skills 的工程 skills
 
 为工程 skills 所依赖的仓库级配置搭好脚手架：
 

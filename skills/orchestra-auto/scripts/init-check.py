@@ -148,18 +148,15 @@ def _read_text(path):
 
 
 def _default_triage_candidates():
-    """Where the ``triage`` skill can be installed, in the resolution order this module defines.
+    """Where the ``triage`` skill is looked for: only in the plugin this bundle ships in.
 
-    The first candidate is this bundle's own skills root — ``scripts/`` → bundle → ``skills/`` —
-    so a checkout that vendors the skill uses it. A bundle published alone will not have it, which
-    is why the per-user installs follow: the probe needs to know whether ``triage`` *is installed
-    here*, and that is a property of the machine, not of the repository being probed.
+    ``scripts/`` → bundle → ``skills/`` is the plugin's skills root, and the plugin keeps its
+    engineering skills under ``engineering/``. Per-user installs (``~/.claude/skills`` and the
+    like) are deliberately not consulted: a copy there may differ from the one the plugin's chain
+    was written against, and the coordinator always dispatches the plugin's own.
     """
     return (
-        Path(__file__).resolve().parents[2] / "triage" / "SKILL.md",
-        Path.home() / ".agents" / "skills" / "triage" / "SKILL.md",
-        Path.home() / ".claude" / "skills" / "triage" / "SKILL.md",
-        Path.home() / ".pi" / "agent" / "skills" / "triage" / "SKILL.md",
+        Path(__file__).resolve().parents[2] / "engineering" / "triage" / "SKILL.md",
     )
 
 

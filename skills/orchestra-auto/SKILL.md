@@ -22,6 +22,11 @@ description: >-
 3. **人类决策与反伪 Grill 铁律（§5）**：凡涉及产品外形、架构分叉、范围增减或升级五项（凭证、第三方、付费、人工审批、不可逆 live 数据）须先暂停问人；worker 提问一律走 `orchestration ask`（禁 `AskUserQuestion`）。在协调者聊天里随口问 3 个宏观选择题**绝不等于**完成了 `grill-me` / `grill-with-docs`（`G-docs`）；任何 `docs/adr/*.md` 落盘、`to-spec` 或 `to-tickets`（`gh issue create`）之前，必须先经由 worker 通过 `R1`/`R2`（`G-docs`），除非用户显式要求跳过 grill。
 4. **原生唤醒与紧凑单条 CLI**：禁后台轮询或 `inbox-loop`，等待 Orca 原生唤醒；优先调用 `scripts/` 下 `--compact` 子命令，避免手拼大段 JSON 浪费 token。
 
+## 入口检查（每次触发先做，先于路由门禁）
+
+1. **解析 Orca**：用 `ORCA_CLI_COMMAND` 指定的命令，未设置时用 `orca`。命令不存在时只说一句「未检测到 Orca，本次不走编排」，然后**退出本 skill**，按普通方式直接完成用户的任务（需要时直接使用本插件 `engineering/`、`productivity/` 下的 skill）。本次会话不再重复这句话，也不催促安装。下面的铁律和四阶段闭环只在 Orca 可用时生效。
+2. **检查版本**：`<ORCA> --version` 低于 `1.4.277` 时提醒一次（当前版本、本 skill 核对过的版本 `1.4.277`、可能缺少的命令如 `orca bot` 与 `worker-start --item`），然后**继续**编排；某条命令因版本过低失败时，按 §9 带证据报告，不换别的办法绕过。
+
 ## 四阶段主闭环
 
 ### 阶段 1：强制初始分类路由门禁、分支宣告与打开看板（§1）
@@ -55,7 +60,8 @@ description: >-
 进入任意 worker 分支（`R1–R16`）后，按 `ORCA_CLI_COMMAND` 解析 Orca 并拉取 `<ORCA> skills get orchestration > /tmp/orchestration-guide.md`，初始化对应单分支（或组合链）`flow.py` 并在首次派活前自动打开看板：
 
 ```bash
-SCRIPTS="<当前安装路径>/orchestra-auto/scripts"
+SKILLS_ROOT="<本 SKILL.md 所在目录的上一级>" # 即本插件的 skills/ 目录，取绝对路径
+SCRIPTS="$SKILLS_ROOT/orchestra-auto/scripts"
 TARGET_REPO="${TARGET_REPO:-$PWD}" # 在 orca bot 工作区协调时显式传入目标仓库路径
 python3 "$SCRIPTS/init-check.py" check --repo "$TARGET_REPO"
 python3 "$SCRIPTS/flow.py" init-route --run-id "$RUN" --route <分支或组合链> --goal "..." --compact
@@ -68,7 +74,7 @@ python3 "$SCRIPTS/chain.py" resume --run-id "$RUN" --ledger-home "$ORCA_LEDGER_H
 
 ### 阶段 2：写分支 Spec 与执行派前预检（§4）
 
-阶段 2 适用于**所有** worker 分支（`R1–R16`）——规划类（`design` / `spec` / `ticket-splitting` / `research` / `docs`）与实施类（`impl`）一视同仁。按已进入分支挑选 `前置 skill`（不按通道固定）并确认磁盘可读；写入票型、门禁、`测试档：`（实施票必写）、五要素与 `BEHAVIOR RULE`，一次跑通校验与持久化预检：
+阶段 2 适用于**所有** worker 分支（`R1–R16`）——规划类（`design` / `spec` / `ticket-splitting` / `research` / `docs`）与实施类（`impl`）一视同仁。按已进入分支挑选 `前置 skill`（不按通道固定）并确认磁盘可读，路径一律取本插件自带的 `$SKILLS_ROOT/engineering/<名称>/SKILL.md` 或 `$SKILLS_ROOT/productivity/<名称>/SKILL.md`，不用用户级目录里的同名 skill；写入票型、门禁、`测试档：`（实施票必写）、五要素与 `BEHAVIOR RULE`，一次跑通校验与持久化预检：
 
 ```bash
 # 规划分支示例（如 R2 grill-with-docs / R9 to-spec / R10 to-tickets）：
@@ -89,6 +95,8 @@ python3 "$SCRIPTS/preflight.py" check --run-id "$RUN" --ticket-id "$T" --type im
 非零退出立即阻断派发（`message-capability` 不可豁免）。派发前先查 `orca repo show` 辨明是否 fork。
 
 ### 阶段 3：派发、中转与等待（§4.5 / §5）
+
+`--agent` 的取值：用户在本次请求里点名的 agent 优先；否则规划类票读环境变量 `ORCHESTRA_AGENT_PLAN`，实施票（`impl`）读 `ORCHESTRA_AGENT_IMPL`；都没有时，每个 Run 首次派活前问用户一次并在本 Run 内沿用（规则见 [references/preflight-and-spec.md](references/preflight-and-spec.md) 的 `agent-choice`）。
 
 1. 先写台账 `intent` → 执行 `worker-start --environment local --spec-file /tmp/spec.md --worktree new-top-level --name <slug> --setup run --agent <agent> --retry-request <id> --json`（当 shell 可能设置 `ORCA_ENVIRONMENT` 或 `ORCA_PAIRING_CODE` 时，本地 `worker-start`/`run-create`/`task-create`/`task-list`/`worker-list` 显式加 `--environment local`，远端配对服务器派活则改用 `--on <server>`；按需加 `--repo <target_repo>`、`--item <n>`、`--for <message_id>`、`--model <id>` 或 `--effort <level>`）→ 写 `result` → 记录 `progress.py` 与 `preflight.py post-dispatch --compact`。
 2. 确认启动证据后结束当前 turn 等原生唤醒。
