@@ -62,4 +62,5 @@ jobs:
             tests.test_runtime_contract \
             tests.test_ci_config \
             tests.test_doc_contract \
-            tests.test_visual_evidence
+            tests.test_visual_evidence \
+            tests.test_learn_socratic

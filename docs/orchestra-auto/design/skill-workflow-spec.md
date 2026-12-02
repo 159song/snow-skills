@@ -33,7 +33,7 @@
 | 只有用户能完成的操作 | `wizard`，生成经核验的人类操作向导，完成后继续原任务；agent 能做的操作自行处理。 |
 | 交付完成、重复失误或流程故障 | `retro`，根据会话一手证据提出环境改进；机械错误优先检查，判断性错误再考虑审查规范。候选不自动扩大当前范围。 |
 
-`domain-modeling` 与 `codebase-design` 为底层能力；`writing-for-agents` 用于维护 agent 文档。`teach`、`wait-what` 保留用户主动选择的辅助入口，不加入每次开发的固定链。实验性 skills 不作为默认依赖。
+`domain-modeling` 与 `codebase-design` 为底层能力；`writing-for-agents` 用于维护 agent 文档。`learn-socratic`、`wait-what` 保留用户主动选择的辅助入口，不加入每次开发的固定链。实验性 skills 不作为默认依赖。
 
 ### 用户参与与上下文
 
