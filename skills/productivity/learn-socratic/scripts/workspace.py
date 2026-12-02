@@ -50,7 +50,11 @@ MAX_RECORDS = 50
 DEFAULT_BIND = "0.0.0.0"
 DEFAULT_PORT = 8765
 PORT_SPAN = 50
-READY_SECONDS = 10.0
+# `http.server` looks up the host name of its own address before it accepts connections. That is
+# instant on most machines and takes 35 s (127.0.0.1) to 70 s (0.0.0.0) where reverse lookup is
+# slow, as measured on GitHub's macOS runners. The budget covers the slow case.
+READY_SECONDS = 90.0
+SLOW_START_SECONDS = 5.0
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
 LESSON_FILE = re.compile(r"^lessons/\d{4}-[a-z0-9][a-z0-9-]*\.html$")
 REFERENCE_FILE = re.compile(r"^reference/[a-z0-9][a-z0-9-]*\.html$")
@@ -463,6 +467,9 @@ def cmd_serve(args):
         info, reason = None, f"当前环境不允许监听端口（{error}）；常见原因是 agent 的沙箱"
     if info:
         describe(root, info, "started")
+        if info["startup_seconds"] > SLOW_START_SECONDS:
+            print(f"note: 服务启动用了 {info['startup_seconds']:.0f} 秒，原因是这台机器把自己的地址解析成主机名很慢。"
+                  "只影响启动，不影响页面访问；服务在运行期间不需要再等。")
         return 0
     record.unlink(missing_ok=True)
     print("status: failed")
@@ -488,12 +495,13 @@ def start_server(root, record, bind, first, strict):
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             start_new_session=True,
         )
-        deadline = time.monotonic() + READY_SECONDS
+        started = time.monotonic()
+        deadline = started + READY_SECONDS
         while time.monotonic() < deadline and child.poll() is None:
             if is_ours(info):
                 info["pid"] = child.pid
                 record.write_text(json.dumps(info), encoding="utf-8")
-                return info, None
+                return dict(info, startup_seconds=time.monotonic() - started), None
             time.sleep(0.1)
         if child.poll() is None:
             child.terminate()

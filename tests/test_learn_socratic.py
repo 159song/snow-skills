@@ -16,6 +16,10 @@ The seams:
 
 Every test that starts a server registers ``stop`` as a cleanup, so a failing assertion does not
 leave a child process behind.
+
+Server tests are slow on GitHub's macOS runners, about 35 s each: ``http.server`` resolves the host
+name of its own address before it listens, and reverse lookup of 127.0.0.1 takes that long there.
+The script waits for it, so the tests pass; the subprocess timeout below leaves room for it.
 """
 
 import contextlib
@@ -96,7 +100,7 @@ class WorkspaceCase(unittest.TestCase):
             env["LEARN_SOCRATIC_PORT"] = str(self.port if port == "test" else port)
         return subprocess.run(
             [sys.executable, str(SCRIPT), *args],
-            cwd=cwd or self.tmp, env=env, capture_output=True, text=True, timeout=60,
+            cwd=cwd or self.tmp, env=env, capture_output=True, text=True, timeout=240,
         )
 
     def serve(self, **kwargs):
@@ -307,6 +311,24 @@ class ServerTests(WorkspaceCase):
 
     def test_a_server_bound_to_loopback_carries_no_exposure_notice(self):
         self.assertNotIn("exposure", fields(self.serve().stdout))
+
+    def test_a_slow_start_is_explained(self):
+        """A learner who waited half a minute is told why, and that it will not happen again."""
+        module = load_script()
+        output = io.StringIO()
+        self.addCleanup(self.run_script, "stop")
+        environment = {"LEARN_SOCRATIC_BIND": "127.0.0.1", "LEARN_SOCRATIC_PORT": str(self.port)}
+        with mock.patch.object(module, "SLOW_START_SECONDS", 0.0), \
+                mock.patch.dict(os.environ, environment), \
+                contextlib.redirect_stdout(output), warnings.catch_warnings():
+            warnings.simplefilter("ignore", ResourceWarning)
+            code = module.main(["--root", str(self.tmp / "learning"), "serve"])
+            gc.collect()
+
+        self.assertEqual(code, 0, output.getvalue())
+        self.assertIn("主机名", fields(output.getvalue())["note"][0])
+        record = json.loads((self.tmp / "learning" / ".server.json").read_text(encoding="utf-8"))
+        self.assertNotIn("startup_seconds", record)
 
     def test_serve_again_reuses_the_running_server(self):
         self.serve()

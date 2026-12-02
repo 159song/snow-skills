@@ -45,6 +45,9 @@ jobs:
         if: matrix.os != 'macos-latest'
         run: python -m unittest discover -s tests
 
+      # tests.test_learn_socratic also starts servers, but its script waits for readiness instead of
+      # giving up after a fixed few seconds, so it runs here. Each start costs about 35 s on these
+      # runners (reverse lookup of 127.0.0.1), which adds roughly five minutes to the job.
       - name: Run the suite except the socket-bound module
         if: matrix.os == 'macos-latest'
         run: |
