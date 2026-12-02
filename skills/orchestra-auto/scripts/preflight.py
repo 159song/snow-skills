@@ -141,6 +141,8 @@ LIVE_SETTINGS_VERIFICATION = {
 LIVE_SETTINGS_TABLE = "profile_state_documents"
 LIVE_SETTINGS_DOMAIN = "settings"
 LIVE_SETTINGS_FIELDS = ("defaultTuiAgent", "disabledTuiAgents")
+# An Orca agent id as `worker-start --agent` takes it. Anything else is a caller mistake.
+NAMED_AGENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 NO_FALLBACK_NOTE = (
     "no fallback source (orca-data.json, backups, exports or skill text) is used"
 )
@@ -650,7 +652,7 @@ def _check_baselines(context):
     )
 
 
-def _read_live_settings(database):
+def _read_live_settings(database, need_default=True):
     """Read the two verified fields from one settings database.
 
     Returns ``(values, problem)``. The whole payload is never copied: it may carry
@@ -694,16 +696,27 @@ def _read_live_settings(database):
         return None, "the settings payload is missing: " + ", ".join(missing)
     default_agent = document["defaultTuiAgent"]
     disabled = document["disabledTuiAgents"]
-    if not isinstance(default_agent, str) or not default_agent.strip():
-        return None, "defaultTuiAgent is not a non-empty string"
     if not isinstance(disabled, list) or any(
         not isinstance(agent, str) for agent in disabled
     ):
         return None, "disabledTuiAgents is not an array of strings"
+    if not isinstance(default_agent, str) or not default_agent.strip():
+        # A host with no default agent is still usable when the dispatch names its agent:
+        # the default is then never consulted, and only the disabled list matters.
+        if need_default:
+            return None, "defaultTuiAgent is not a non-empty string"
+        default_agent = ""
     return {"defaultTuiAgent": default_agent, "disabledTuiAgents": list(disabled)}, ""
 
 
-def _check_live_settings(runner):
+def _check_live_settings(runner, named_agent=None):
+    """Read the live agent settings; with ``named_agent``, check that agent instead of the default.
+
+    Without a named agent the dispatch falls back to Orca's default, so a usable
+    ``defaultTuiAgent`` is required. With one (named in the request, or by
+    ``ORCHESTRA_AGENT_PLAN`` / ``ORCHESTRA_AGENT_IMPL``) the default is irrelevant: the item
+    passes when the settings are readable and the named agent is not disabled.
+    """
     argv = ["orca", "agent", "hooks", "status", "--json"]
     command = " ".join(argv)
     result = _run(runner, argv)
@@ -763,14 +776,17 @@ def _check_live_settings(runner):
     probes = []
     usable = []
     for candidate in candidates:
-        values, problem = _read_live_settings(candidate)
+        values, problem = _read_live_settings(candidate, need_default=not named_agent)
         if problem:
             probes.append({"database": candidate.name, "usable": False, "reason": problem})
             continue
         probes.append({
             "database": candidate.name,
             "usable": True,
-            "reason": "one settings document with a defaultTuiAgent and disabledTuiAgents",
+            "reason": "one settings document with a defaultTuiAgent and disabledTuiAgents"
+            if values["defaultTuiAgent"] else
+            "one settings document with disabledTuiAgents; no defaultTuiAgent, not needed "
+            "for a named agent",
         })
         usable.append((candidate, values))
     observed["database_probes"] = probes
@@ -792,11 +808,25 @@ def _check_live_settings(runner):
         f"{others} other non-backup candidate(s) were probed and rejected"
         if others else "no other non-backup candidate was present"
     )
+    named = ""
+    if named_agent:
+        observed["named_agent"] = named_agent
+        if named_agent in values["disabledTuiAgents"]:
+            return _item(
+                "live-settings", "fail", command, observed,
+                f"the named agent {named_agent!r} is in disabledTuiAgents; it is reported, "
+                "not replaced by another agent",
+                evidence,
+            )
+        named = (
+            f"; the dispatch names its agent ({named_agent}), which is not disabled, so "
+            "defaultTuiAgent was not required"
+        )
     return _item(
         "live-settings", "pass", command, observed,
         "read defaultTuiAgent and disabledTuiAgents from the single non-backup state "
         "database whose schema exposes one settings document; " + rejected
-        + "; the schema verification is version-scoped",
+        + named + "; the schema verification is version-scoped",
         evidence,
     )
 
@@ -946,6 +976,11 @@ def _validated_context(context):
         context.get("base_commit"), str
     ):
         _invalid("context.base_commit must be a string")
+    named_agent = context.get("named_agent")
+    if named_agent is not None and not (
+        isinstance(named_agent, str) and NAMED_AGENT.match(named_agent)
+    ):
+        _invalid("context.named_agent must be an Orca agent id such as claude or codex")
     record_id = context.get("record_id")
     if record_id is not None:
         try:
@@ -1262,7 +1297,7 @@ def check(ticket, context, runner=None):
     runner = runner or LocalRunner(context.get("orca_command"))
 
     items = [
-        _check_live_settings(runner),
+        _check_live_settings(runner, context.get("named_agent")),
         _check_messaging(context, runner),
         _check_status(runner),
         _check_command_surface(runner, context["run_id"]),
@@ -1664,6 +1699,8 @@ def _merge_cli_inputs(args):
         context["round_started_at"] = args.round_started_at
     if getattr(args, "base_commit", None):
         context["base_commit"] = args.base_commit
+    if getattr(args, "agent", None):
+        context["named_agent"] = args.agent
     if getattr(args, "worktree", None):
         context["worktree"] = args.worktree
 
@@ -1743,6 +1780,11 @@ def main(argv=None):
             command_parser.add_argument("--spec", help="worker spec markdown/text file to verify")
             command_parser.add_argument("--no-spec-path-check", action="store_true",
                                         help="skip checking pre-skill file existence on disk")
+            command_parser.add_argument(
+                "--agent",
+                help="the agent this dispatch names (from the request or ORCHESTRA_AGENT_*); "
+                     "live-settings then checks it is not disabled instead of requiring "
+                     "an Orca default agent")
             command_parser.add_argument("--guide", help="cached guide file path")
             command_parser.add_argument("--guide-fetched-at", help="RFC3339 fetch timestamp")
             command_parser.add_argument("--guide-command", help="command used to fetch guide")

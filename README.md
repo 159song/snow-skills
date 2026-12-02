@@ -47,7 +47,7 @@ codex plugin add snow-skills@snow-skills
 只用单个 skill 时不需要任何准备。要用 `orchestra-auto` 编排时：
 
 1. **安装 Orca**，版本 1.4.277 或更高，并确认 `orca --version` 能运行。没有 Orca 时，`orchestra-auto` 只说一句「未检测到 Orca，本次不走编排」，然后按普通方式完成任务；版本偏低时提醒一次并继续。
-2. **在目标仓库里运行一次 `/snow-skills:setup-snow-skills`**。它配置 issue tracker、triage 标签和领域文档的位置，工程类 skill 依赖这些配置。
+2. **在目标仓库里运行一次 `/snow-skills:setup-snow-skills`**。它配置 issue tracker、triage 标签和领域文档的位置，工程类 skill 依赖这些配置。目标仓库还要登记在 Orca 里（`orca repo add --path <路径>`），否则派不出 worker。
 3. **（可选）指定 worker 用哪个 agent**。有三种方式，优先级从高到低：
 
    - **单次指定**：在请求里直接说，例如「用 codex 跑：给登录接口加限流」。只对这一次编排生效。
@@ -60,7 +60,7 @@ codex plugin add snow-skills@snow-skills
 
    - **都不设**：每次编排开始前问你一次，Orca 的默认 agent 排在第一个。
 
-   取值必须是 Orca 里已启用的 agent。
+   取值必须是 Orca 里已启用的 agent。指定了 agent 时，Orca 不需要设置默认 agent。
 
 之后直接描述任务即可，例如「给登录接口加限流」。`orchestra-auto` 会自动触发，先告诉你进入了哪条路由，再派 worker。不确定该用哪个 skill 时，运行 `/snow-skills:ask-snow`。
 
