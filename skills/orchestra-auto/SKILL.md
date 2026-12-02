@@ -96,7 +96,7 @@ python3 "$SCRIPTS/preflight.py" check --run-id "$RUN" --ticket-id "$T" --type im
 
 ### 阶段 3：派发、中转与等待（§4.5 / §5）
 
-`--agent` 的取值：规划类票读环境变量 `ORCHESTRA_AGENT_PLAN`，实施票（`impl`）读 `ORCHESTRA_AGENT_IMPL`；对应变量未设置时，每个 Run 首次派活前问用户一次并在本 Run 内沿用（规则见 [references/preflight-and-spec.md](references/preflight-and-spec.md) 的 `agent-choice`）。
+`--agent` 的取值：用户在本次请求里点名的 agent 优先；否则规划类票读环境变量 `ORCHESTRA_AGENT_PLAN`，实施票（`impl`）读 `ORCHESTRA_AGENT_IMPL`；都没有时，每个 Run 首次派活前问用户一次并在本 Run 内沿用（规则见 [references/preflight-and-spec.md](references/preflight-and-spec.md) 的 `agent-choice`）。
 
 1. 先写台账 `intent` → 执行 `worker-start --environment local --spec-file /tmp/spec.md --worktree new-top-level --name <slug> --setup run --agent <agent> --retry-request <id> --json`（当 shell 可能设置 `ORCA_ENVIRONMENT` 或 `ORCA_PAIRING_CODE` 时，本地 `worker-start`/`run-create`/`task-create`/`task-list`/`worker-list` 显式加 `--environment local`，远端配对服务器派活则改用 `--on <server>`；按需加 `--repo <target_repo>`、`--item <n>`、`--for <message_id>`、`--model <id>` 或 `--effort <level>`）→ 写 `result` → 记录 `progress.py` 与 `preflight.py post-dispatch --compact`。
 2. 确认启动证据后结束当前 turn 等原生唤醒。

@@ -48,12 +48,17 @@ codex plugin add snow-skills@snow-skills
 
 1. **安装 Orca**，版本 1.4.277 或更高，并确认 `orca --version` 能运行。没有 Orca 时，`orchestra-auto` 只说一句「未检测到 Orca，本次不走编排」，然后按普通方式完成任务；版本偏低时提醒一次并继续。
 2. **在目标仓库里运行一次 `/snow-skills:setup-snow-skills`**。它配置 issue tracker、triage 标签和领域文档的位置，工程类 skill 依赖这些配置。
-3. **（可选）指定 worker 用哪个 agent**。不设置时，每次编排开始前会问一次。
+3. **（可选）指定 worker 用哪个 agent**。有三种方式，优先级从高到低：
 
-   ```bash
-   export ORCHESTRA_AGENT_PLAN=claude   # 调研、设计、写规格、拆票等规划类任务
-   export ORCHESTRA_AGENT_IMPL=codex    # 实施类任务
-   ```
+   - **单次指定**：在请求里直接说，例如「用 codex 跑：给登录接口加限流」。只对这一次编排生效。
+   - **设默认值**：用环境变量，规划类和实施类可以分开设。
+
+     ```bash
+     export ORCHESTRA_AGENT_PLAN=claude   # 调研、设计、写规格、拆票等规划类任务
+     export ORCHESTRA_AGENT_IMPL=codex    # 实施类任务
+     ```
+
+   - **都不设**：每次编排开始前问你一次，Orca 的默认 agent 排在第一个。
 
    取值必须是 Orca 里已启用的 agent。
 

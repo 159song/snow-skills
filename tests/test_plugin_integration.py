@@ -115,6 +115,19 @@ class EntryBehaviourTests(unittest.TestCase):
         self.assertNotIn("ORCHESTRA_AGENT_REVIEW", bundle_text())
         self.assertIn("问用户一次", rule)
 
+    def test_an_agent_named_in_the_request_beats_the_environment(self):
+        """People switch agents per task; a shell default must not pin every run to one agent."""
+        rule = (REFERENCES / "preflight-and-spec.md").read_text(encoding="utf-8")
+        choice = next(line for line in rule.splitlines() if line.startswith("- **`agent-choice`**"))
+        named, variable, asked = (choice.index("(1) 用户在本次请求里点名的 agent"),
+                                  choice.index("(2) 对应的环境变量"), choice.index("(3) 两者都没有时"))
+        self.assertLess(named, variable)
+        self.assertLess(variable, asked)
+        self.assertIn("压过环境变量", choice)
+        self.assertIn("用户在本次请求里点名的 agent 优先", self.entry)
+        readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("用 codex 跑", readme.split("## 首次使用", 1)[1].split("\n## ", 1)[0])
+
     def test_the_readme_documents_first_use(self):
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         section = readme.split("## 首次使用", 1)[1].split("\n## ", 1)[0]
