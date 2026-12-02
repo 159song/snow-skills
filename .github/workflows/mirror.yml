@@ -1,0 +1,58 @@
+name: mirror-to-public
+
+# Publishes this repository's main branch to the public repository 159song/snow-skills, which is
+# where the README's install commands point. Development happens here; the public repository only
+# ever receives what has already landed on main.
+#
+# The push is a plain fast-forward. It is never forced: if the public main has commits this
+# repository lacks, the job fails and a person decides what to do.
+#
+# Setup, done once:
+#   1. 159song/snow-skills → Settings → Deploy keys: the public half of the mirror key, with
+#      write access.
+#   2. This repository → Settings → Secrets → Actions: PUBLIC_MIRROR_DEPLOY_KEY holds the private
+#      half.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mirror-to-public
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    name: push main to 159song/snow-skills
+    # This file is mirrored too. The guard keeps the copy in the public repository from running.
+    if: github.repository == 'zxsong111/snow-skills'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Push
+        env:
+          MIRROR_KEY: ${{ secrets.PUBLIC_MIRROR_DEPLOY_KEY }}
+        run: |
+          set -eu
+          if [ -z "${MIRROR_KEY}" ]; then
+            echo "::error::The secret PUBLIC_MIRROR_DEPLOY_KEY is not set, so nothing was mirrored."
+            exit 1
+          fi
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "${MIRROR_KEY}" > "$HOME/.ssh/mirror_key"
+          chmod 600 "$HOME/.ssh/mirror_key"
+          # GitHub's published ed25519 host key (https://api.github.com/meta), pinned so the
+          # push cannot be redirected to another host.
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$HOME/.ssh/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/mirror_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git push git@github.com:159song/snow-skills.git HEAD:refs/heads/main
+          rm -f "$HOME/.ssh/mirror_key"
