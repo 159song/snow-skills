@@ -1,0 +1,344 @@
+/* learn-socratic 的共用样式表：进度面板、讲解页、速查页都引用这一份。
+   这个文件由 skill 发布，`workspace.py init` 会覆盖它。新的可复用样式写进 assets/ 下的
+   另一个文件，不要改这里。 */
+
+:root {
+  color-scheme: light dark;
+  --paper: #faf8f3;
+  --card: #ffffff;
+  --ink: #1d2126;
+  --muted: #5f6772;
+  --rule: #e2ddd2;
+  --accent: #0b6b62;
+  --accent-soft: #dcefec;
+  --good: #1f7a3d;
+  --good-soft: #e0f1e5;
+  --warn: #8a5a00;
+  --warn-soft: #f8ecd0;
+  --bad: #a8322a;
+  --bad-soft: #f8e1de;
+  --code-bg: #f1eee6;
+  --text: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, "Times New Roman", serif;
+  --ui: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #15181c;
+    --card: #1c2025;
+    --ink: #e6e3dc;
+    --muted: #9aa2ad;
+    --rule: #2e343b;
+    --accent: #5cc4b8;
+    --accent-soft: #17332f;
+    --good: #6fce8b;
+    --good-soft: #17301f;
+    --warn: #e5b85c;
+    --warn-soft: #33290f;
+    --bad: #f08a80;
+    --bad-soft: #3a1b18;
+    --code-bg: #22272d;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.75 var(--ui);
+}
+
+a { color: var(--accent); text-underline-offset: 0.15em; }
+a:hover { text-decoration-thickness: 2px; }
+
+h1, h2, h3 { line-height: 1.3; margin: 0; text-wrap: balance; }
+
+/* ---------------------------------------------------------------- 页面外框 */
+
+.page {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3rem;
+}
+
+.crumbs { font-size: 0.875rem; margin-bottom: 1.5rem; }
+.crumbs a { text-decoration: none; }
+
+.kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.page > header h1 { font-size: clamp(1.5rem, 5vw, 2.1rem); }
+
+.lede {
+  margin: 0.6rem 0 0;
+  font-size: 1.0625rem;
+  color: var(--muted);
+}
+
+.page-foot {
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* ---------------------------------------------------------------- 讲解页与速查页的正文 */
+
+.lesson main, .reference main {
+  margin-top: 1.75rem;
+  font-family: var(--text);
+  font-size: 1.0625rem;
+  line-height: 1.85;
+}
+
+.lesson main h2, .reference main h2 {
+  margin: 2rem 0 0.5rem;
+  font: 600 1.2rem/1.35 var(--ui);
+}
+
+.lesson main h3, .reference main h3 {
+  margin: 1.5rem 0 0.35rem;
+  font: 600 1rem/1.4 var(--ui);
+}
+
+.lesson main p, .reference main p { margin: 0.8rem 0; }
+
+code, pre, kbd { font-family: var(--mono); font-size: 0.9em; }
+
+code {
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--code-bg);
+}
+
+pre {
+  margin: 1rem 0;
+  padding: 0.9rem 1rem;
+  overflow-x: auto;
+  border-radius: 8px;
+  background: var(--code-bg);
+  line-height: 1.6;
+}
+
+pre code { padding: 0; background: none; }
+
+table {
+  width: 100%;
+  margin: 1rem 0;
+  border-collapse: collapse;
+  font: 0.9375rem/1.6 var(--ui);
+}
+
+th, td {
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+th { font-weight: 600; color: var(--muted); }
+
+.table-scroll { overflow-x: auto; }
+
+figure { margin: 1.25rem 0; }
+figure svg, figure img { display: block; max-width: 100%; height: auto; }
+figcaption { margin-top: 0.4rem; font: 0.875rem/1.5 var(--ui); color: var(--muted); }
+
+/* 组件：一句话结论 */
+.key-point {
+  margin: 1.25rem 0;
+  padding: 0.9rem 1rem;
+  border-left: 4px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--accent-soft);
+  font-family: var(--ui);
+}
+
+/* 组件：旁注。常见误解用 .callout.pitfall */
+.callout {
+  margin: 1.25rem 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--card);
+  font: 0.9375rem/1.7 var(--ui);
+}
+
+.callout > :first-child { margin-top: 0; }
+.callout > :last-child { margin-bottom: 0; }
+.callout.pitfall { border-color: var(--bad); background: var(--bad-soft); }
+
+/* 组件：来源列表 */
+.sources { font: 0.9375rem/1.7 var(--ui); }
+.sources ol { padding-left: 1.25rem; }
+.sources li { margin: 0.3rem 0; }
+
+/* 组件：速查页的卡片网格 */
+.cheatsheet {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+  font: 0.9375rem/1.65 var(--ui);
+}
+
+.cheatsheet > * {
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--card);
+}
+
+.cheatsheet h3 { margin: 0 0 0.3rem; font-size: 0.9375rem; }
+.cheatsheet p { margin: 0.3rem 0 0; }
+
+/* ---------------------------------------------------------------- 进度面板 */
+
+.dashboard { max-width: 52rem; }
+
+.dashboard > header { margin-bottom: 1.5rem; }
+
+.chip {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip.good { background: var(--good-soft); color: var(--good); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.plain { background: var(--code-bg); color: var(--muted); font-weight: 500; }
+
+.overall {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.overall .track {
+  flex: 1;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--rule);
+  overflow: hidden;
+}
+
+.overall .fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+.panel {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.panel > h2 {
+  margin-bottom: 0.75rem;
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.empty { margin: 0; color: var(--muted); font-size: 0.9375rem; }
+
+.skill {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  padding: 0.7rem 0.75rem;
+  border-radius: 8px;
+}
+
+.skill + .skill { margin-top: 0.15rem; }
+.skill.focus { background: var(--accent-soft); }
+.skill .name { font-weight: 600; overflow-wrap: anywhere; }
+.skill .name .chip { margin-left: 0.4rem; }
+.skill .meter { display: flex; align-items: center; gap: 0.6rem; }
+.skill .score { font: 0.875rem var(--mono); color: var(--muted); white-space: nowrap; }
+.skill .label { grid-column: 1 / -1; font-size: 0.875rem; color: var(--muted); }
+.skill .note { grid-column: 1 / -1; font-size: 0.875rem; }
+
+.segments { display: flex; gap: 3px; }
+
+.segments i {
+  width: 1.15rem;
+  height: 0.7rem;
+  border-radius: 3px;
+  background: var(--rule);
+}
+
+.segments i.on { background: var(--accent); }
+.segments i.goal { box-shadow: inset 0 0 0 2px var(--ink); }
+.skill.met .segments i.on { background: var(--good); }
+
+.record {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.15rem 0.75rem;
+  padding: 0.65rem 0;
+}
+
+.record + .record { border-top: 1px solid var(--rule); }
+.record .chip { align-self: start; margin-top: 0.15rem; }
+.record .question { overflow-wrap: anywhere; }
+.record .meta { grid-column: 2; font-size: 0.8125rem; color: var(--muted); }
+.record .misconception { grid-column: 2; font-size: 0.875rem; color: var(--bad); }
+
+.links { margin: 0; padding: 0; list-style: none; }
+.links li { padding: 0.35rem 0; }
+.links li + li { border-top: 1px solid var(--rule); }
+.links .of { margin-left: 0.5rem; font-size: 0.8125rem; color: var(--muted); }
+
+.columns { display: grid; gap: 0 1.25rem; }
+
+.statusbar {
+  margin-top: 1.5rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.statusbar p { margin: 0.2rem 0; }
+.statusbar .alert { color: var(--bad); }
+.statusbar .stale { color: var(--warn); }
+
+@media (min-width: 46rem) {
+  .page { padding: 2.5rem 1.5rem 4rem; }
+  .panel { padding: 1.25rem 1.5rem; }
+  .columns { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 30rem) {
+  .skill { grid-template-columns: minmax(0, 1fr); }
+  .segments i { width: 1.6rem; }
+}
+
+@media print {
+  body { background: #fff; }
+  .crumbs, .statusbar { display: none; }
+  .page { max-width: none; padding: 0; }
+}
