@@ -10,7 +10,7 @@ description: "对自某个固定点（commit、branch、tag 或 merge-base）以
 
 两条轴作为**并行 sub-agent** 运行，以免互相污染上下文，然后由本 skill 汇总它们的发现。每个 sub-agent 都以全新上下文窗口启动。
 
-issue tracker 应该已经提供给你。如果没有，让用户运行 `/setup-matt-pocock-skills`。
+issue tracker 应该已经提供给你。如果没有，让用户运行 `/setup-snow-skills`。
 
 ## 流程
 

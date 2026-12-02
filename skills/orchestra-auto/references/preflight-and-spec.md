@@ -33,11 +33,12 @@ python3 "$PREFLIGHT" check --run-id "$RUN" \
 
 **两项独立阻塞机械探测（先于 12 条核对单执行）：**
 - **`live-settings`**（mechanical）：从 `orca agent hooks status --json` 读取 `result.settingsPath`，对其目录内所有非备份 `*.db` 只读探测 `profile_state_documents`（`domain = 'settings'`），提取 `defaultTuiAgent` 与禁用 TUI agent 列表（`disabledTuiAgents`；version-scoped 版本限定：Orca CLI `1.4.244` 于 `2026-10-29`、`1.4.265` 于 `2026-11-20`，`1.4.277` 于 `2026-11-26` 复核）。绝不回退读 `orca-data.json` 或备份文件；详见 [preflight 实现细节](../../../docs/orchestra-auto/design/preflight-internals.md)。用户点名 agent 且未禁用则优先，help 示例不是穷举（`example list is not exhaustive` / 示例不是穷举：启用值交由 Orca 校验，遇 `agent_unconfigured` 立即停下且不替换 agent）。
+- **`agent-choice`**（judgment）：`--agent` 按票型取值。规划类票（`research` / `design` / `spec` / `ticket-splitting` / `docs`）读环境变量 `ORCHESTRA_AGENT_PLAN`，实施票（`impl`）读 `ORCHESTRA_AGENT_IMPL`；实施票的 `code-review` 由同一个 worker 执行，没有单独的评审 agent。变量的值等同于用户点名：必须未被禁用，否则停下报告，不替换。对应变量未设置时，每个 Run 首次派该类票之前问用户一次，把 `defaultTuiAgent` 放在第一个选项，本 Run 内沿用答案；用户在本次请求里已经点名 agent，或明确要求不要提问时，不问，前者用点名的 agent，后者用 `defaultTuiAgent`。
 - **`message-capability`**（mechanical，不可豁免）：探测 `--version`、`skills get orchestration`、`check --help`（`--retry-request`）、`inbox --help`（`--terminal`、`--full`），并校验结构化会话（`ORCA_STRUCTURED_SESSION=1` + `ORCA_AGENT_SESSION_ID` + `status --json`）或 TUI 终端绑定（`ORCA_TERMINAL_HANDLE` + `ORCA_AGENT_PANE` + `terminal list --json` + `inbox --terminal <handle>`）与旧收件器迁移证明。若新版 CLI 仅变更措辞，必须由人类明确审阅（`context.messaging.human_verification`）后才放行。注意：`orca bot`（`send --to bot:<name>`）是代表主人执行的独立助手通道，不可替代受监督的 `worker-start`。
 
 ## 前置 Skill 选择与调用方式
 
-**按阶段与票型选 `前置 skill`，不按通道固定**：`grill-with-docs`、`research`、`to-spec`、`to-tickets`、`implement-spec`、`diagnosing-bugs` + `implement`、`code-review`。落笔前先核实包装层与所有依赖 `SKILL.md` 路径在磁盘可读；缺路径**按 §9 带证据报告**，不从记忆编路径、不私自安装。只写已确认受宿主支持的调用方式（未知写未确认），绝不把直接读文件报成原生调用。`setup-matt-pocock-skills`（`disable-model-invocation: true`）须显式写路径并在隔离 worktree 中运行。
+**按阶段与票型选 `前置 skill`，不按通道固定**：`grill-with-docs`、`research`、`to-spec`、`to-tickets`、`implement-spec`、`diagnosing-bugs` + `implement`、`code-review`。路径一律取本插件自带的：`$SKILLS_ROOT/engineering/<名称>/SKILL.md`，没有再看 `$SKILLS_ROOT/productivity/<名称>/SKILL.md`（`SKILLS_ROOT` 是本 skill 所在目录的上一级）；不使用 `~/.claude/skills`、`~/.agents/skills` 等用户级目录里的同名 skill，两处内容可能不同。落笔前先核实包装层与所有依赖 `SKILL.md` 路径在磁盘可读；缺路径**按 §9 带证据报告**，不从记忆编路径、不私自安装。只写已确认受宿主支持的调用方式（未知写未确认），绝不把直接读文件报成原生调用。`setup-snow-skills`（`disable-model-invocation: true`）须显式写路径并在隔离 worktree 中运行。
 
 ## Worker Spec 精简模板（`BEHAVIOR RULE` 与五要素）
 

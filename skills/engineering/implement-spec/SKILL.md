@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 你已拿到一份 spec。这份 spec 应该带有与之关联的 ticket，描述如何实现它。
 
-issue tracker 应该已经提供给你。如果没有，让用户运行 `/setup-matt-pocock-skills`。
+issue tracker 应该已经提供给你。如果没有，让用户运行 `/setup-snow-skills`。
 
 目标是整个 spec 落在一个**集成分支**上实现完毕，每个 ticket 都以 issue tracker 关闭工作的方式解决。
 

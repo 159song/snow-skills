@@ -1124,7 +1124,7 @@ class ContractRegressionTests(unittest.TestCase):
                 prompt = scenarios[scenario_name]["prompt"]
                 self.assertIn("PRE_SKILL=", prompt,
                               f"{name}: {scenario_name} demands a path without supplying a fixture")
-                self.assertIn("<skills-root>/implement/SKILL.md", prompt,
+                self.assertIn("<skills-root>/engineering/implement/SKILL.md", prompt,
                               f"{name}: {scenario_name} has no self-contained pre-skill fixture")
 
     def test_bot_coordinator_contract(self):

@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 这个 skill 拿当前的对话上下文和对代码库的理解，产出一份 spec。不要访谈用户；只综合你已经知道的东西。
 
-issue tracker 和 triage 标签词汇表应该已经提供给你了。如果没有，让用户运行 `/setup-matt-pocock-skills`。
+issue tracker 和 triage 标签词汇表应该已经提供给你了。如果没有，让用户运行 `/setup-snow-skills`。
 
 ## 流程
 

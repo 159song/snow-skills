@@ -1,12 +1,13 @@
 {
   "name": "snow-skills",
-  "version": "0.2.0",
-  "description": "Claude Code 与 Codex 共用的中文技能集，包含工程方法、生产力、经典软件工程书籍、RAG、pi-agent 和按需讲解。",
+  "version": "0.3.0",
+  "description": "以编排为中心的中文 coding agent 工作流插件：orchestra-auto 编排入口、工程与生产力流程，以及 RAG、pi-agent、经典书籍规则和讲解等知识包。Claude Code 与 Codex 共用。",
   "author": {
     "name": "snow"
   },
   "license": "MIT",
   "skills": [
+    "./skills/orchestra-auto",
     "./skills/rag-lifecycle",
     "./skills/dg-piagent",
     "./skills/explain",
@@ -24,7 +25,7 @@
     "./skills/books/release-it",
     "./skills/books/the-pragmatic-programmer",
     "./skills/books/working-effectively-with-legacy-code",
-    "./skills/engineering/ask-matt",
+    "./skills/engineering/ask-snow",
     "./skills/engineering/code-review",
     "./skills/engineering/codebase-design",
     "./skills/engineering/diagnosing-bugs",
@@ -37,7 +38,7 @@
     "./skills/engineering/prototype",
     "./skills/engineering/research",
     "./skills/engineering/retro",
-    "./skills/engineering/setup-matt-pocock-skills",
+    "./skills/engineering/setup-snow-skills",
     "./skills/engineering/tdd",
     "./skills/engineering/to-spec",
     "./skills/engineering/to-tickets",

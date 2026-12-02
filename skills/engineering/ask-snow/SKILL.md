@@ -1,12 +1,14 @@
 ---
-name: ask-matt
+name: ask-snow
 description: 询问哪个 skill 或 flow 适合你的处境。本仓库各 skill 的路由器。
 disable-model-invocation: true
 ---
 
-# Ask Matt
+# Ask Snow
 
 你记不住每个 skill，所以问。
+
+**有 Orca 时先看 `orchestra-auto`。** 它是本插件的编排入口：按下面同一套 flow 给任务分类，把每一步派给隔离 worktree 里的 worker，自己只做路由、中转提问和验收。它会被自动触发，不需要手动调用。没有 Orca，或者想自己一步步走流程时，按下面的主流程手动调用各个 skill。
 
 在陈述某个 skill 的功能或建议跳过某一步之前，先读那个 skill 的 SKILL.md：这里的摘要只用于定向。
 
@@ -94,4 +96,4 @@ disable-model-invocation: true
 
 ## 前置条件
 
-**`/setup-matt-pocock-skills`**：在你的第一个工程 flow 之前运行，配置其他 skill 默认依赖的 issue tracker、分诊标签和文档布局。自定义 issue tracker 也可以。
+**`/setup-snow-skills`**：在你的第一个工程 flow 之前运行，配置其他 skill 默认依赖的 issue tracker、分诊标签和文档布局。自定义 issue tracker 也可以。

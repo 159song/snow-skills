@@ -22,7 +22,7 @@ Wayfinder 默认是**规划**：每个 ticket 解决一个决策，路清晰了�
 
 地图是一个**索引**，不是存储。它列出已做的决策并指向持有细节的 ticket；一个决策只活在一个地方，它的 ticket 里，所以地图绝不重述决策，只给 gist 并附链接。
 
-**地图、它的子 ticket、阻塞和前沿查询在物理上放在哪取决于具体 tracker。** issue tracker 应该已经提供给你了。如果没有，让用户运行 `/setup-matt-pocock-skills`。查阅 tracker 文档的「寻路操作」一节，了解_本_仓库如何表达它们。如果没有提供 tracker，默认用本地 markdown tracker。
+**地图、它的子 ticket、阻塞和前沿查询在物理上放在哪取决于具体 tracker。** issue tracker 应该已经提供给你了。如果没有，让用户运行 `/setup-snow-skills`。查阅 tracker 文档的「寻路操作」一节，了解_本_仓库如何表达它们。如果没有提供 tracker，默认用本地 markdown tracker。
 
 ### 地图正文
 

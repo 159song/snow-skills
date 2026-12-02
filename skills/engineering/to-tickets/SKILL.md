@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 把一份计划、spec 或对话拆成一组 **ticket**：曳光弹式的垂直切片，每个声明哪些 ticket **阻塞（block）** 它。
 
-issue tracker 和 triage 标签词汇表应该已经提供给你了。如果没有，让用户运行 `/setup-matt-pocock-skills`。
+issue tracker 和 triage 标签词汇表应该已经提供给你了。如果没有，让用户运行 `/setup-snow-skills`。
 
 ## 流程
 
@@ -57,7 +57,7 @@ issue tracker 和 triage 标签词汇表应该已经提供给你了。如果没�
 
 ### 5. 把 ticket 发布到已配置的 tracker
 
-发布认可的 ticket。**怎么发**取决于 `/setup-matt-pocock-skills` 配置的 tracker；ticket 本身两种方式都一样，只有阻塞边的形状变化：
+发布认可的 ticket。**怎么发**取决于 `/setup-snow-skills` 配置的 tracker；ticket 本身两种方式都一样，只有阻塞边的形状变化：
 
 - **本地文件** → 在 `.scratch/<feature-slug>/issues/<NN>-<slug>.md` 下每 ticket 写一个文件，按依赖顺序（阻塞方在前）从 `01` 编号。每个文件的 "Blocked by" 列出它依赖的编号/标题。用下面的单 ticket 文件模板：一 ticket 一文件，绝不合并成单个文件。
 - **真实 issue tracker（GitHub、Linear、…）** → 按依赖顺序（阻塞方在前）每 ticket 发布一个 issue，这样每个 ticket 的阻塞边能引用真实标识符。平台有原生阻塞关系就用原生；否则把每个 ticket 的 "Blocked by" 设为阻塞它的那些 issue。如果来源是一个既有 issue，让每个 ticket 成为它的子 issue（tracker 文档中的操作）。除非另有指示，打上 `ready-for-agent` triage 标签；这些 ticket 构造上就是 agent 可抓取的。

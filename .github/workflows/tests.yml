@@ -1,6 +1,7 @@
 name: tests
 
-# Tests for skills/orchestra-auto. The suite is hermetic — no network, no credentials, standard
+# Tests for skills/orchestra-auto, the learn-socratic workspace script and the plugin manifests.
+# The suite is hermetic — no network, no credentials, standard
 # library only — so there is nothing to install and nothing to cache. A green check means the
 # script tests and the contract tests that guard the bundle, its reference links and its eval
 # metadata all still hold.
@@ -66,4 +67,5 @@ jobs:
             tests.test_ci_config \
             tests.test_doc_contract \
             tests.test_visual_evidence \
-            tests.test_learn_socratic
+            tests.test_learn_socratic \
+            tests.test_plugin_integration
