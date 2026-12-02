@@ -16,6 +16,20 @@ SELECT payload FROM profile_state_documents WHERE domain = ?
 
 with parameter `'settings'`. Exactly **one** database must return a single JSON row containing non-empty string `defaultTuiAgent` and string array `disabledTuiAgents`. Zero or multiple usable candidates fail closed and name all candidates and rejection reasons.
 
+### A dispatch that names its agent
+
+`preflight.py check --agent <id>` (or `named_agent` in the context file) says which agent the
+dispatch will use. The default is then never consulted, so the rules change in two places:
+
+- `defaultTuiAgent` may be empty. The database is still usable if `disabledTuiAgents` is a
+  string array.
+- The item fails when the named agent is in `disabledTuiAgents`. The agent is reported, never
+  replaced.
+
+Without `--agent` nothing changes: a host with no default agent blocks the dispatch. This rule
+exists because a real host had no `defaultTuiAgent`, and every dispatch there needed a waiver
+even though the request named the agent.
+
 Reference standalone snippet (automated inside `preflight.py check`):
 
 ```python

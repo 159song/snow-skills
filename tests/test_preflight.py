@@ -887,6 +887,78 @@ class LiveSettingsTests(PreflightTestCase):
         self.assertNotIn("payload", observed)
 
 
+class NamedAgentTests(PreflightTestCase):
+    """A dispatch that names its agent does not need Orca to have a default one.
+
+    Found on a real host: its Orca had no ``defaultTuiAgent``, so every dispatch needed a
+    waiver even though the agent was named in the request. With a named agent the default is
+    never consulted, so the item checks the one thing that still matters: the named agent is
+    not disabled.
+    """
+
+    def settings(self, default="", disabled=()):
+        self.database.unlink()
+        make_state_database(self.profile, payload=json.dumps(
+            {"defaultTuiAgent": default, "disabledTuiAgents": list(disabled)}))
+
+    def test_a_host_without_a_default_agent_passes_when_the_agent_is_named(self):
+        self.settings(default="")
+        receipt = self.check(named_agent="claude")
+        item = self.item(receipt, "live-settings")
+        self.assertEqual(item["result"], "pass", item["note"])
+        self.assertEqual(item["observed"]["named_agent"], "claude")
+        self.assertEqual(item["observed"]["defaultTuiAgent"], "")
+        self.assertIn("defaultTuiAgent was not required", item["note"])
+        self.assertTrue(receipt["blocking"]["allowed"])
+        self.assertEqual(receipt["blocking"]["waived_items"], [])
+
+    def test_the_same_host_still_blocks_when_no_agent_is_named(self):
+        self.settings(default="")
+        receipt = self.check()
+        item = self.item(receipt, "live-settings")
+        self.assertEqual(item["result"], "fail")
+        self.assertIn("defaultTuiAgent is not a non-empty string", item["note"])
+        self.assertFalse(receipt["blocking"]["allowed"])
+
+    def test_a_named_agent_that_is_disabled_blocks_and_is_not_replaced(self):
+        for default in ("", "codex"):
+            with self.subTest(default=default):
+                self.settings(default=default, disabled=["claude"])
+                receipt = self.check(named_agent="claude")
+                item = self.item(receipt, "live-settings")
+                self.assertEqual(item["result"], "fail")
+                self.assertIn("'claude' is in disabledTuiAgents", item["note"])
+                self.assertIn("not replaced", item["note"])
+                self.assertFalse(receipt["blocking"]["allowed"])
+                self.database = next(self.profile.glob("*.db"))
+
+    def test_a_named_agent_on_a_host_with_a_default_records_both(self):
+        receipt = self.check(named_agent="codex")
+        item = self.item(receipt, "live-settings")
+        self.assertEqual(item["result"], "pass", item["note"])
+        self.assertEqual(item["observed"]["defaultTuiAgent"], "claude")
+        self.assertEqual(item["observed"]["named_agent"], "codex")
+
+    def test_without_a_named_agent_the_receipt_is_unchanged(self):
+        item = self.item(self.check(), "live-settings")
+        self.assertNotIn("named_agent", item["observed"])
+        self.assertNotIn("names its agent", item["note"])
+
+    def test_a_disabled_list_that_cannot_be_read_blocks_even_with_a_named_agent(self):
+        self.database.unlink()
+        make_state_database(self.profile, payload=json.dumps(
+            {"defaultTuiAgent": "", "disabledTuiAgents": "claude"}))
+        receipt = self.check(named_agent="claude")
+        self.assertEqual(self.item(receipt, "live-settings")["result"], "fail")
+
+    def test_a_value_that_is_not_an_agent_id_is_rejected_before_anything_runs(self):
+        for value in ("", "claude; rm -rf /", "two words", 7, ["claude"]):
+            with self.subTest(value=value):
+                with self.assertRaises(ValueError):
+                    self.check(named_agent=value)
+        self.assertEqual(self.ledger_records(kind="preflight"), [])
+
+
 class MultipleProfileDatabaseTests(PreflightTestCase):
     """Selection is a schema probe, not a filename rule or a file count.
 
@@ -1275,6 +1347,31 @@ class CommandLineTests(PreflightTestCase):
         records = self.ledger_records(kind="preflight")
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["state"], "observed")
+
+    def test_check_cli_takes_the_named_agent_and_needs_no_default(self):
+        self.database.unlink()
+        make_state_database(self.profile, payload=json.dumps(
+            {"defaultTuiAgent": "", "disabledTuiAgents": []}))
+        fake = self.fake_orca.FakeOrca(
+            self.root / "fake",
+            status={"app": "up"},
+            agent_hooks_status={"settingsPath": str(self.profile / "settings.json")},
+            worker_pages=[{"workers": []}],
+        ).write()
+        ticket, context_path = self.prepare_check_files()
+        arguments = ("check", "--run-id", RUN_ID, "--ticket", str(ticket),
+                     "--context", str(context_path))
+
+        blocked = self.run_cli(*arguments, env=self.cli_env(fake))
+        named = self.run_cli(*arguments, "--agent", "claude", env=self.cli_env(fake))
+
+        self.assertEqual(blocked.returncode, 1)
+        self.assertIn("live-settings", json.loads(blocked.stdout)["blocking"]["failed_items"])
+        self.assertEqual(named.returncode, 0, named.stdout + named.stderr)
+        receipt = json.loads(named.stdout)
+        self.assertTrue(receipt["blocking"]["allowed"])
+        self.assertEqual(receipt["blocking"]["waived_items"], [])
+        self.assertEqual(fake.mutations(), [])
 
     def test_check_cli_blocks_and_exits_nonzero_when_live_settings_are_unreadable(self):
         fake = self.fake_orca.FakeOrca(

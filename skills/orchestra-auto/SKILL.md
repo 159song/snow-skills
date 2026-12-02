@@ -79,20 +79,20 @@ python3 "$SCRIPTS/chain.py" resume --run-id "$RUN" --ledger-home "$ORCA_LEDGER_H
 ```bash
 # 规划分支示例（如 R2 grill-with-docs / R9 to-spec / R10 to-tickets）：
 python3 "$SCRIPTS/preflight.py" check --run-id "$RUN" --ticket-id "$T" --type design --gate G-docs \
-  --origin "$ORIGIN" --spec /tmp/spec.md --guide /tmp/orchestration-guide.md \
+  --origin "$ORIGIN" --spec /tmp/spec.md --agent "$AGENT" --guide /tmp/orchestration-guide.md \
   --guide-fetched-at "$TS" --round-started-at "$ROUND_TS" --channel-note "channel B (R2 grill-with-docs)" \
   --worktree-note "new-top-level" --long-horizon-note "single stage" --main-rule-note "clean" \
   --canonical-note "worktree" --legacy-migrated --migration-ref "native" --compact
 
 # 实施分支示例（如 R12 implement / R13 implement-spec）：
 python3 "$SCRIPTS/preflight.py" check --run-id "$RUN" --ticket-id "$T" --type impl --gate G-impl \
-  --origin "$ORIGIN" --spec /tmp/spec.md --guide /tmp/orchestration-guide.md \
+  --origin "$ORIGIN" --spec /tmp/spec.md --agent "$AGENT" --guide /tmp/orchestration-guide.md \
   --guide-fetched-at "$TS" --round-started-at "$ROUND_TS" --channel-note "channel B (R12 implement)" \
   --worktree-note "new-top-level" --long-horizon-note "single" --main-rule-note "clean" \
   --canonical-note "worktree" --legacy-migrated --migration-ref "native" --compact
 ```
 
-非零退出立即阻断派发（`message-capability` 不可豁免）。派发前先查 `orca repo show` 辨明是否 fork。
+`$AGENT` 是本次派活选定的 agent（见阶段 3 的取值顺序）；传了它，预检只要求它未被禁用，不要求 Orca 设有默认 agent。非零退出立即阻断派发（`message-capability` 不可豁免）。派发前先查 `orca repo show` 辨明是否 fork。
 
 ### 阶段 3：派发、中转与等待（§4.5 / §5）
 

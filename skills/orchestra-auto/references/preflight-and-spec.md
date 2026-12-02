@@ -12,7 +12,7 @@ PREFLIGHT="$SKILLS_ROOT/orchestra-auto/scripts/preflight.py"
 python3 "$PREFLIGHT" inspect-spec --spec /tmp/worker-spec.md --type design --compact
 python3 "$PREFLIGHT" check --run-id "$RUN" \
   --ticket-id 42 --type design --gate G-docs --origin "GH#42" \
-  --spec /tmp/worker-spec.md \
+  --spec /tmp/worker-spec.md --agent "$AGENT" \
   --guide /tmp/orchestration-guide.md --guide-fetched-at "$FETCH_TS" --round-started-at "$ROUND_TS" \
   --channel-note "channel B (R2 grill-with-docs)" --worktree-note "new-top-level" \
   --long-horizon-note "single stage" --main-rule-note "clean" --canonical-note "worktree" \
@@ -22,7 +22,7 @@ python3 "$PREFLIGHT" check --run-id "$RUN" \
 python3 "$PREFLIGHT" inspect-spec --spec /tmp/worker-spec.md --type impl --compact
 python3 "$PREFLIGHT" check --run-id "$RUN" \
   --ticket-id 42 --type impl --gate G-impl --origin "GH#42" \
-  --spec /tmp/worker-spec.md \
+  --spec /tmp/worker-spec.md --agent "$AGENT" \
   --guide /tmp/orchestration-guide.md --guide-fetched-at "$FETCH_TS" --round-started-at "$ROUND_TS" \
   --channel-note "channel B" --worktree-note "new-top-level" \
   --long-horizon-note "single ticket" --main-rule-note "clean" --canonical-note "worktree" \
@@ -32,8 +32,8 @@ python3 "$PREFLIGHT" check --run-id "$RUN" \
 传统 `--ticket ticket.json --context context.json` 仍完全兼容。回执写入 `items`、`blocking`、`overrides`（`item`、`by`、`reason`）与 `post_dispatch`；非零退出或 `record.written == false` 均阻断派发（`message-capability` 不可豁免）。看板写失败只记台账 gap，不阻断派发。
 
 **两项独立阻塞机械探测（先于 12 条核对单执行）：**
-- **`live-settings`**（mechanical）：从 `orca agent hooks status --json` 读取 `result.settingsPath`，对其目录内所有非备份 `*.db` 只读探测 `profile_state_documents`（`domain = 'settings'`），提取 `defaultTuiAgent` 与禁用 TUI agent 列表（`disabledTuiAgents`；version-scoped 版本限定：Orca CLI `1.4.244` 于 `2026-10-29`、`1.4.265` 于 `2026-11-20`，`1.4.277` 于 `2026-11-26` 复核）。绝不回退读 `orca-data.json` 或备份文件；详见 [preflight 实现细节](../../../docs/orchestra-auto/design/preflight-internals.md)。用户点名 agent 且未禁用则优先，help 示例不是穷举（`example list is not exhaustive` / 示例不是穷举：启用值交由 Orca 校验，遇 `agent_unconfigured` 立即停下且不替换 agent）。
-- **`agent-choice`**（judgment）：`--agent` 按票型取值。规划类票（`research` / `design` / `spec` / `ticket-splitting` / `docs`）读环境变量 `ORCHESTRA_AGENT_PLAN`，实施票（`impl`）读 `ORCHESTRA_AGENT_IMPL`；实施票的 `code-review` 由同一个 worker 执行，没有单独的评审 agent。优先级从高到低：(1) 用户在本次请求里点名的 agent（如「用 codex 跑：……」），只对这个 Run 生效，并且压过环境变量；(2) 对应的环境变量；(3) 两者都没有时，每个 Run 首次派该类票之前问用户一次，把 `defaultTuiAgent` 放在第一个选项，本 Run 内沿用答案；用户明确要求不要提问时不问，用 `defaultTuiAgent`。无论来自哪一级，取值都必须未被禁用，否则停下报告，不替换。
+- **`live-settings`**（mechanical）：从 `orca agent hooks status --json` 读取 `result.settingsPath`，对其目录内所有非备份 `*.db` 只读探测 `profile_state_documents`（`domain = 'settings'`），提取 `defaultTuiAgent` 与禁用 TUI agent 列表（`disabledTuiAgents`；version-scoped 版本限定：Orca CLI `1.4.244` 于 `2026-10-29`、`1.4.265` 于 `2026-11-20`，`1.4.277` 于 `2026-11-26` 复核）。绝不回退读 `orca-data.json` 或备份文件；详见 [preflight 实现细节](../../../docs/orchestra-auto/design/preflight-internals.md)。用户点名 agent 且未禁用则优先，help 示例不是穷举（`example list is not exhaustive` / 示例不是穷举：启用值交由 Orca 校验，遇 `agent_unconfigured` 立即停下且不替换 agent）。给 `check` 传了 `--agent <id>` 时，本项改为核对这个 agent 不在 `disabledTuiAgents` 里，`defaultTuiAgent` 可以为空；没传 `--agent` 时仍要求 `defaultTuiAgent` 非空。
+- **`agent-choice`**（judgment）：`--agent` 按票型取值。规划类票（`research` / `design` / `spec` / `ticket-splitting` / `docs`）读环境变量 `ORCHESTRA_AGENT_PLAN`，实施票（`impl`）读 `ORCHESTRA_AGENT_IMPL`；实施票的 `code-review` 由同一个 worker 执行，没有单独的评审 agent。优先级从高到低：(1) 用户在本次请求里点名的 agent（如「用 codex 跑：……」），只对这个 Run 生效，并且压过环境变量；(2) 对应的环境变量；(3) 两者都没有时，每个 Run 首次派该类票之前问用户一次，把 `defaultTuiAgent` 放在第一个选项，本 Run 内沿用答案；用户明确要求不要提问时不问，用 `defaultTuiAgent`。无论来自哪一级，取值都必须未被禁用，否则停下报告，不替换。选定之后，把它同时传给 `preflight.py check --agent <id>` 和 `worker-start --agent <id>`；不要为「Orca 没有默认 agent」去记豁免。
 - **`message-capability`**（mechanical，不可豁免）：探测 `--version`、`skills get orchestration`、`check --help`（`--retry-request`）、`inbox --help`（`--terminal`、`--full`），并校验结构化会话（`ORCA_STRUCTURED_SESSION=1` + `ORCA_AGENT_SESSION_ID` + `status --json`）或 TUI 终端绑定（`ORCA_TERMINAL_HANDLE` + `ORCA_AGENT_PANE` + `terminal list --json` + `inbox --terminal <handle>`）与旧收件器迁移证明。若新版 CLI 仅变更措辞，必须由人类明确审阅（`context.messaging.human_verification`）后才放行。注意：`orca bot`（`send --to bot:<name>`）是代表主人执行的独立助手通道，不可替代受监督的 `worker-start`。
 
 ## 前置 Skill 选择与调用方式

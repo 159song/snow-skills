@@ -128,6 +128,20 @@ class EntryBehaviourTests(unittest.TestCase):
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("用 codex 跑", readme.split("## 首次使用", 1)[1].split("\n## ", 1)[0])
 
+    def test_the_chosen_agent_is_handed_to_the_preflight_check(self):
+        """Otherwise a host with no Orca default agent needs a waiver on every dispatch."""
+        rule = (REFERENCES / "preflight-and-spec.md").read_text(encoding="utf-8")
+        self.assertEqual(self.entry.count('--agent "$AGENT"'), 2, "both example commands pass it")
+        self.assertIn("preflight.py check --agent <id>", rule)
+        self.assertIn("`defaultTuiAgent` 可以为空", rule)
+        script = (BUNDLE / "scripts" / "preflight.py").read_text(encoding="utf-8")
+        self.assertIn('"--agent"', script)
+
+    def test_an_unregistered_repository_is_a_documented_stop_not_a_failed_dispatch(self):
+        dispatch = (REFERENCES / "dispatch-and-comms.md").read_text(encoding="utf-8")
+        self.assertIn("repo_not_found", dispatch)
+        self.assertIn("repo add --path", dispatch)
+
     def test_the_readme_documents_first_use(self):
         readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         section = readme.split("## 首次使用", 1)[1].split("\n## ", 1)[0]
