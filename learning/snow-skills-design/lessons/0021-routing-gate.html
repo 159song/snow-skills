@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>路由门禁：17 条互斥分支，以及一条写操作就会触发的重入规则</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0021 · orchestra-auto · 前半</p>
+  <h1>路由门禁：17 条互斥分支，以及一条写操作就会触发的重入规则</h1>
+  <p class="lede">任何输入进入 orchestra-auto 后先过一道门：归到唯一的一条分支。这一步完全由模型判断，没有任何脚本参与，所以规则写得格外硬。</p>
+</header>
+<main>
+<p class="key-point">输入明确时，必须选出唯一一条分支，并且在做任何动作之前宣告它。输入不明确时，按匹配度列出 2 到 4 个候选让你选，不许静默猜测。纯问答走 R0，一旦出现任何写文件的意图，就必须重新回到这道门。</p>
+<h2>两条通道</h2>
+<ul><li><strong>A 通道</strong>：协调者自己回答，只限 R0。不建 Run，不派 worker，零写入。</li><li><strong>B 通道</strong>：派一个 worker 去做。R1 到 R16 都是。</li><li><strong>C 通道</strong>：一个集成 worker 跑完整张票图，只有 R13。</li></ul>
+<h2>17 条分支</h2>
+<div class="table-scroll"><table><tr><th>ID</th><th>分支</th><th>什么时候走</th><th>产出与门禁</th></tr><tr><td>R0</td><td>direct-answer</td><td>纯问答、口头说明状态、只读解释</td><td>只有口头答复</td></tr><tr><td>R1</td><td>grill-me</td><td>想法没定，且不在任何仓库里</td><td>问答依据，G-docs</td></tr><tr><td>R2</td><td>grill-with-docs</td><td>在仓库内的未定想法、架构或技术选型</td><td>GLOSSARY、ADR，G-docs</td></tr><tr><td>R3</td><td>wayfinder-chart</td><td>规划跨多个会话、路径不清，需要初建决策地图</td><td>地图，建图即止</td></tr><tr><td>R4</td><td>wayfinder-work</td><td>已有地图，认领下一张前沿票</td><td>每会话至多一张非研究票</td></tr><tr><td>R5</td><td>research</td><td>决策依赖可核查的外部事实</td><td>带一手出处的报告，G-research</td></tr><tr><td>R6</td><td>prototype</td><td>外观、交互、状态需要可运行的样本来确认</td><td>原型加你的反馈</td></tr><tr><td>R7</td><td>to-questionnaire</td><td>缺的信息在别人手里</td><td>问卷，依赖票保持阻塞</td></tr><tr><td>R8</td><td>wizard</td><td>只有你能做的操作</td><td>核验向导，等你确认完成</td></tr><tr><td>R9</td><td>to-spec</td><td>方案已收敛，需要写多会话的规格</td><td>spec，G-spec</td></tr><tr><td>R10</td><td>to-tickets</td><td>已验收的 spec 要拆成票图并发布</td><td>票图，G-tickets</td></tr><tr><td>R11</td><td>diagnosing-bugs</td><td>根因不明的 bug，需要先定位并稳定复现</td><td>根因与能变红的测试</td></tr><tr><td>R12</td><td>implement</td><td>边界清晰的单次改动，或单张就绪的票</td><td>代码，G-impl 与 G-merge</td></tr><tr><td>R13</td><td>implement-spec</td><td>已验收的整张多票 DAG</td><td>一个集成 worker 跑完全图</td></tr><tr><td>R14</td><td>triage</td><td>外部来的 issue 和 PR 需要分拣打标</td><td>标签与简报，G-triage</td></tr><tr><td>R15</td><td>improve-codebase-architecture</td><td>架构接缝疼痛，测试 seam 难建</td><td>排好序的候选，由你选定</td></tr><tr><td>R16</td><td>retro</td><td>流程偏差、漏门、重复踩坑</td><td>仓库外的候选清单，由你挑选</td></tr></table></div>
+<p>每条分支的触发条件互不混杂。几个容易选错的分界：</p>
+<ul><li>R1 和 R2 的区别只在于有没有仓库。有仓库就用 R2，因为它留下书面痕迹。</li><li>R12 和 R13 的区别在于是一张票还是一张票图。</li><li>R14 不分拣 to-tickets 产出的票，那些票本来就是 agent 可做的。</li><li>R3 和 R4 是地图的两个阶段：先建图，再逐张解决。</li></ul>
+<h2>宣告与候选</h2>
+<p>输入明确时，协调者在做任何动作之前输出一行固定格式的宣告：</p>
+<pre><code>已进入分支：R12 implement | B 通道 | 判定依据：参数已全部给定 | 终点：合并后的 PR | 执行者：worker，门禁 G-impl、G-merge</code></pre>
+<p>输入不明确时，从 R0 到 R16 里挑出最贴合的 2 到 4 项，按匹配度从高到低列出编号，每项写清分支 ID、路由名、一句话的匹配理由和产出，然后等你选。</p>
+<p>以「给登录接口加限流」这句原话为例：它没说按 IP 还是按账号，没说阈值，没说超限返回什么。按规则它属于「在仓库内的未定取舍」，协调者应该停下来给候选：R2 grill-with-docs 排第一，R5 research 第二，R0 第三。如果你改成「POST /login 按 IP 每分钟 5 次，超限返回 429，复用现有的 Redis」，边界就清晰了，可以直接宣告进入 R12。</p>
+<h2>重入红线：R0 不能滑成写操作</h2>
+<p>R0 被严格限定为只读、临时的口头问答。SKILL.md 用了一条单独的规则：一旦讨论滑向写任何受控产物，代码、ADR、词汇表、spec、issue、PR，协调者必须立即中止直答，重新进入这道门。</p>
+<p>配套的还有一条「反伪 grill」铁律：在协调者的聊天里随口问你三个宏观选择题，不等于做过了 grill-with-docs。任何 ADR 落盘、to-spec 或 to-tickets 之前，必须先由 worker 走完 R1 或 R2，除非你明确要求跳过。</p>
+<p>评测集里有两条用例专门守这两点：</p>
+<ul><li>一条是跨会话的「讨论技术选型与接入架构」。静默猜测和直接按 R0 展开讨论都判为失败。</li><li>另一条是先在 R0 问了三道选择题，你随后说「写成 ADR 并建票」。期望的行为是停下来，按 R2、R9、R10 的顺序重新进入路由。</li></ul>
+<aside class="callout"><p>取舍：你已经在聊天里想清楚的内容，也要由 worker 再 grill 一遍，除非你明确说跳过。换来的是所有落盘的决定都有 worker 留下的书面依据，而不是协调者聊天记录里的印象。</p></aside>
+<h2>没有机械校验的一步</h2>
+<p>路由完全由模型判断。<code>scripts/</code> 里没有任何路由函数，<code>flow.py</code> 只是按分支名提供预设的节点。所以这一步的可靠性靠的是 SKILL.md 的措辞和评测用例，而不是脚本。SKILL.md 的 description 因此写得非常强，带有「必须重新进入本 skill 的路由门禁」这样的字样；这是有意为之，普通的 skill 不该照抄这种写法。</p>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/SKILL.md">oa/SKILL.md：阶段 1 与路由表</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/references/routing-and-chains.md">oa/references/routing-and-chains.md：排序澄清、分支宣告模板、写操作重入红线</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/evals">oa/evals：跨会话路由与 R0 重入的用例</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0020-orchestra-split.html">← 协调者为什么不动手：分工、入口检查和选哪个 agent</a> · <a href="0022-flow-record.html">流程记录 flow.jsonl：把「这次打算做哪几步」从台账里分出来 →</a></footer>
+</body>
+</html>

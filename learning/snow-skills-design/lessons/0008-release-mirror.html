@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>发布：私有仓库开发，main 自动镜像到公开仓库</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0008 · 插件骨架</p>
+  <h1>发布：私有仓库开发，main 自动镜像到公开仓库</h1>
+  <p class="lede">安装命令指向的是公开仓库 159song/snow-skills，而开发在私有仓库里进行。把两边连起来的是一个只有二十几行的工作流，它的每一条设置都在防一种误发布。</p>
+</header>
+<main>
+<p class="key-point">main 每来一次提交，mirror.yml 就把 main 快进推送到公开仓库。推送从不强制：公开仓库如果多出了这边没有的提交，任务失败，交给人处理。</p>
+<h2>为什么要镜像</h2>
+<p>提交 <code>66453e4</code> 的说明是：「README 的安装命令指向公开仓库 159song/snow-skills，而开发在私有仓库 zxsong111/snow-skills 进行，公开仓库一直没有收到新内容。」用户执行 <code>claude plugin marketplace add 159song/snow-skills</code> 拿到的是公开仓库的内容，所以私有仓库的 main 必须持续地出现在那边。</p>
+<h2>工作流的每条设置防的是什么</h2>
+<div class="table-scroll"><table><tr><th>设置</th><th>防的是</th></tr><tr><td>触发条件是 push 到 main，外加手动触发</td><td>只发布已经合并的东西</td></tr><tr><td><code>if: github.repository == &#x27;zxsong111/snow-skills&#x27;</code></td><td>这个工作流文件自己也会被镜像过去。没有这条守卫，公开仓库里的副本会在收到推送后再跑一遍</td></tr><tr><td><code>fetch-depth: 0</code></td><td>带上完整历史。快进推送需要它</td></tr><tr><td><code>persist-credentials: false</code></td><td>不让 checkout 时写入的凭据留在 git 配置里，推送只用下面单独安装的那把密钥</td></tr><tr><td>写死 GitHub 的 ed25519 主机密钥，并开 <code>StrictHostKeyChecking=yes</code></td><td>推送不能被重定向到别的主机</td></tr><tr><td>推送用的是公开仓库的部署密钥，私钥存在这个仓库的 Actions secret 里</td><td>不需要个人账号的凭据；一把部署密钥只能写它所属的那一个仓库</td></tr><tr><td><code>git push git@github.com:159song/snow-skills.git HEAD:refs/heads/main</code>，没有 <code>--force</code></td><td>永不覆盖公开仓库的历史</td></tr><tr><td><code>concurrency</code> 设了组名，<code>cancel-in-progress: false</code></td><td>连续两次推送按顺序执行，前一次不会被后一次取消到一半</td></tr></table></div>
+<p>工作流开头两行注释概括了原则：「The push is a plain fast-forward. It is never forced: if the public main has commits this repository lacks, the job fails and a person decides what to do.」</p>
+<aside class="callout pitfall"><p>已核实的缺口：镜像不等测试。mirror.yml 没有 <code>needs</code> 或 <code>workflow_run</code> 这样的依赖，tests.yml 和它是被同一次 push 各自触发的。也就是说 main 上的测试变红，镜像照常发布。合并前是否强制要求测试通过，取决于分支保护的设置，仓库文件里看不到。</p></aside>
+<h2>在 Codex 里测试本地版本：只从已提交的文件导出</h2>
+<p>README 给出的做法不是把仓库目录直接加为安装源，而是先导出：</p>
+<pre><code>mkdir -p ~/.local/share/snow-skills
+plugin_src=$(mktemp -d ~/.local/share/snow-skills/local.XXXXXXXX)
+git archive HEAD .claude-plugin .codex-plugin skills output-styles README.md LICENSE | tar -x -C &quot;$plugin_src&quot;
+codex plugin marketplace add &quot;$plugin_src&quot;
+codex plugin add snow-skills@snow-skills</code></pre>
+<p>提交 <code>0652f5a</code> 把早先的 <code>codex plugin marketplace add .</code> 改成了这个写法，README 给的理由是：「Codex 会将本地安装源复制到缓存；保留导出目录供后续刷新」。</p>
+<p><code>git archive HEAD</code> 还有两个没写出来的效果（我的推断）：只导出 6 个路径，所以 tests/、docs/ 和那份 PDF 不进入安装源；而且它取的是 HEAD，工作区里未提交的改动和未跟踪的目录（比如这个学习工作区）都不会混进去。</p>
+<aside class="callout"><p>一处不一致：本地导出只有 6 个路径，而正式安装时 <code>source: &quot;./&quot;</code> 带上的是整个仓库。同一次提交在两种安装方式下装进去的内容并不相同。</p></aside>
+<h2>.gitignore 里一条 anchoring 的用意</h2>
+<p><code>065f08c</code> 把忽略规则从 <code>evals/</code> 改成了 <code>/evals/</code>，提交说明是「只忽略根目录的 evals/，包内的评测用例可以入库」。根目录的 evals/ 是评测工具的产物，而 <code>skills/orchestra-auto/evals/</code> 是要随插件发布的评测用例，两者同名。前面加一个斜杠，规则就只匹配仓库根目录下的那一个。</p>
+<h2>走查：从分支提交到用户更新</h2>
+<ol><li>在分支上提交，开 PR。tests.yml 被 pull_request 事件触发，在 2 个操作系统乘 2 个 Python 版本的矩阵上运行测试（macOS 上少运行一个模块）。</li><li>合并到 main。这一次 push 同时触发 tests.yml 和 mirror.yml，两者互不依赖。</li><li>mirror.yml 通过仓库守卫，检出完整历史，把部署密钥写进 <code>~/.ssh/mirror_key</code>，用写死的 known_hosts 执行推送。公开仓库的 main 是本次提交的祖先时快进成功；两边分叉时任务失败。</li><li>公开仓库收到的副本里也有 mirror.yml，但守卫让它不运行。</li><li>用户那边执行 <code>claude plugin marketplace update snow-skills</code>，再更新插件，拿到的就是公开仓库当前的 main。</li></ol>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/.github/workflows/mirror.yml">.github/workflows/mirror.yml</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/.github/workflows/tests.yml">.github/workflows/tests.yml</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/README.md">README.md：安装、Codex CLI、发布</a></li><li>提交 <code>66453e4</code>、<code>0652f5a</code>、<code>065f08c</code>，见 <code>git log</code></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0007-contract-tests.html">← 用测试守住会漂移的东西：清单、版本号、CI 配置</a> · <a href="0009-skill-anatomy.html">skill 的解剖：一个目录里有什么，谁能调用谁 →</a></footer>
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>目录：46 个 skill 和 38 页讲解</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0001 · 总览与速查</p>
+  <h1>目录：46 个 skill 和 38 页讲解</h1>
+  <p class="lede">这一页回答「有什么、在哪讲」。每个 skill 一行：它做什么、怎么触发、哪几页讲它的设计。「自动」表示模型调用的 skill，agent 判断场景合适时会自己用；「手动」表示用户调用的 skill，必须你输入 /snow-skills:&lt;名字&gt;。</p>
+</header>
+<main>
+<p class="key-point">数量：编排入口 1 个，engineering 20 个，productivity 8 个，知识包 16 个（books 14 本、rag-lifecycle、dg-piagent），explain 1 个。合计 46 个，与 Claude 清单里的数组一致。讲解共 38 页，按文件名顺序读就是建议的顺序。</p>
+<h2>怎么读这 38 页</h2>
+<div class="table-scroll"><table><tr><th>页码</th><th>内容</th><th>适合什么时候看</th></tr><tr><td>0001–0004</td><td>目录、日常怎么选 skill、何时交给 orchestra-auto、怎么加 skill</td><td>随时查</td></tr><tr><td>0005–0008</td><td>插件骨架：清单、输出风格、契约测试、发布</td><td>改清单、发版本、排查两端不一致</td></tr><tr><td>0009–0010</td><td>skill 的解剖，以及 writing-for-agents 这份写法规范</td><td>要写或改 skill 之前</td></tr><tr><td>0011–0019</td><td>流程 skill 作为一个系统是怎么设计的</td><td>想理解 grill、spec、票、tdd、review 为什么长这样</td></tr><tr><td>0020–0024</td><td>orchestra-auto 前半：分工、路由、流程记录、预检、派发</td><td>用编排之前，或者排障</td></tr><tr><td>0025–0030</td><td>orchestra-auto 后半：故障语料、台账、对账、健康、验收、看板</td><td>想知道它为什么可靠，或者哪里不可靠</td></tr><tr><td>0031–0032</td><td>learn-socratic 与 explain</td><td>改这两个 skill 时</td></tr><tr><td>0033–0034</td><td>rag-lifecycle</td><td>做 RAG，或者改这三个工具</td></tr><tr><td>0035–0036</td><td>dg-piagent</td><td>用 pi-agent 做二次开发</td></tr><tr><td>0037</td><td>books</td><td>想知道这 14 本怎么触发、怎么选</td></tr><tr><td>0038</td><td>已知问题清单</td><td>维护这个仓库时</td></tr></table></div>
+<h2>编排入口</h2>
+<div class="table-scroll"><table><tr><th>skill</th><th>一句话</th><th>详见</th></tr><tr><td>orchestra-auto，自动</td><td>有 Orca 时接管要落盘的任务：路由到 R0 到 R16，派 worker，验收</td><td><a href="0020-orchestra-split.html">20</a> <a href="0021-routing-gate.html">21</a> <a href="0022-flow-record.html">22</a> <a href="0023-preflight.html">23</a> <a href="0024-dispatch-comms.html">24</a> <a href="0025-failure-corpus.html">25</a> 到 <a href="0030-dashboard.html">30</a></td></tr></table></div>
+<h2>规划：把想法磨清楚</h2>
+<div class="table-scroll"><table><tr><th>skill</th><th>一句话</th><th>详见</th></tr><tr><td>grilling，自动</td><td>访谈原语：设计树、前沿、一轮问完、每题附推荐答案</td><td><a href="0013-frontier.html">13</a></td></tr><tr><td>grill-me，手动</td><td>不在仓库里时用，正文只有一句「调用 grilling」</td><td><a href="0009-skill-anatomy.html">9</a></td></tr><tr><td>grill-with-docs，手动</td><td>在仓库里用，留下 GLOSSARY 和 ADR</td><td><a href="0013-frontier.html">13</a> <a href="0014-durable-artifacts.html">14</a></td></tr><tr><td>domain-modeling，自动</td><td>主动打磨领域语言，写词汇表和 ADR</td><td><a href="0014-durable-artifacts.html">14</a></td></tr><tr><td>wayfinder，手动</td><td>大到一个会话装不下的工作：在 tracker 上画决策地图</td><td><a href="0013-frontier.html">13</a></td></tr><tr><td>research，自动</td><td>后台 agent 查一手资料，写成带出处的 Markdown</td><td><a href="0011-flow-system-overview.html">11</a></td></tr><tr><td>prototype，自动</td><td>一次性代码回答一个设计问题</td><td><a href="0018-design-skills-wizard.html">18</a></td></tr><tr><td>to-questionnaire，手动</td><td>缺的信息在别人手里，写一份问卷</td><td><a href="0002-daily-choice.html">2</a></td></tr></table></div>
+<h2>规格与实施</h2>
+<div class="table-scroll"><table><tr><th>skill</th><th>一句话</th><th>详见</th></tr><tr><td>to-spec，手动</td><td>把讨论综合成 spec，发到 tracker</td><td><a href="0014-durable-artifacts.html">14</a></td></tr><tr><td>to-tickets，手动</td><td>把 spec 拆成带阻塞边的垂直切片票</td><td><a href="0013-frontier.html">13</a> <a href="0014-durable-artifacts.html">14</a></td></tr><tr><td>implement，手动</td><td>做一张票：tdd 驱动，code-review 收尾</td><td><a href="0016-implement-review.html">16</a></td></tr><tr><td>implement-spec，手动</td><td>整张票图并行跑完，落在一条集成分支上</td><td><a href="0015-context-economy.html">15</a></td></tr><tr><td>tdd，自动</td><td>红绿循环，只在约定的接缝上测试</td><td><a href="0016-implement-review.html">16</a></td></tr><tr><td>code-review，自动</td><td>两条轴并行审查：Standards 与 Spec</td><td><a href="0016-implement-review.html">16</a></td></tr><tr><td>pr，自动</td><td>PR 正文三节：Summary、Evidence、Merge Danger</td><td><a href="0016-implement-review.html">16</a></td></tr></table></div>
+<h2>排障与维护</h2>
+<div class="table-scroll"><table><tr><th>skill</th><th>一句话</th><th>详见</th></tr><tr><td>diagnosing-bugs，自动</td><td>先搭一条能变红的反馈回路，再提假设</td><td><a href="0017-diagnose-triage.html">17</a></td></tr><tr><td>triage，手动</td><td>外部 issue 和 PR 过一台标签状态机</td><td><a href="0017-diagnose-triage.html">17</a></td></tr><tr><td>codebase-design，自动</td><td>深模块词汇：module、interface、depth、seam</td><td><a href="0018-design-skills-wizard.html">18</a></td></tr><tr><td>improve-codebase-architecture，手动</td><td>找出可以深化的模块，出 HTML 报告，选中再 grill</td><td><a href="0018-design-skills-wizard.html">18</a></td></tr><tr><td>retro，手动</td><td>复盘会话，改进 agent 的环境</td><td><a href="0016-implement-review.html">16</a></td></tr><tr><td>wizard，自动</td><td>为只有人能做的步骤生成交互式 bash 向导</td><td><a href="0018-design-skills-wizard.html">18</a></td></tr></table></div>
+<h2>辅助与配置</h2>
+<div class="table-scroll"><table><tr><th>skill</th><th>一句话</th><th>详见</th></tr><tr><td>setup-snow-skills，手动</td><td>每个仓库一次：配置 tracker、triage 标签、领域文档</td><td><a href="0012-config-contract.html">12</a></td></tr><tr><td>ask-snow，手动</td><td>路由器：我现在该用哪个 skill</td><td><a href="0015-context-economy.html">15</a></td></tr><tr><td>handoff，手动</td><td>把对话压成交接文档，存到临时目录</td><td><a href="0015-context-economy.html">15</a></td></tr><tr><td>wait-what，手动</td><td>上一条没看懂，要求重讲</td><td><a href="0002-daily-choice.html">2</a></td></tr><tr><td>i-have-adhd，手动</td><td>切换输出规则：第一行给下一步，编号，重述状态</td><td><a href="0002-daily-choice.html">2</a></td></tr><tr><td>writing-for-agents，自动</td><td>写 skill 和 AGENTS.md 的写作参考</td><td><a href="0010-writing-for-agents.html">10</a></td></tr><tr><td>explain，手动</td><td>先在 L1 到 L4 四种形式里选一个，再讲</td><td><a href="0032-explain.html">32</a></td></tr><tr><td>learn-socratic，自动</td><td>把一个主题教到掌握；说「完整」时建学习工作区</td><td><a href="0031-learn-socratic.html">31</a></td></tr></table></div>
+<h2>知识包</h2>
+<div class="table-scroll"><table><tr><th>skill</th><th>一句话</th><th>详见</th></tr><tr><td>rag-lifecycle，自动</td><td>RAG 从设计到运维：3 个工具、43 篇指南、检查清单</td><td><a href="0033-rag-routing.html">33</a> <a href="0034-rag-tools.html">34</a></td></tr><tr><td>dg-piagent，自动</td><td>pi-agent SDK 开发与企业接口接入评估</td><td><a href="0035-piagent-pack.html">35</a> <a href="0036-piagent-concepts.html">36</a></td></tr><tr><td>books，14 本，自动</td><td>经典书的规则集，mini、nano、full 三档</td><td><a href="0037-books.html">37</a></td></tr></table></div>
+<h2>不是 skill 但每个会话都在用的</h2>
+<ul><li><strong>输出风格 ste-80</strong>，见 <a href="0006-output-style.html">6</a>。</li><li><strong>插件清单与镜像发布</strong>，见 <a href="0005-two-hosts.html">5</a> 和 <a href="0008-release-mirror.html">8</a>。</li></ul>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/.claude-plugin/plugin.json">.claude-plugin/plugin.json</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/README.md">README.md：收录内容</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/ask-snow/SKILL.md">eng/ask-snow/SKILL.md</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0002-daily-choice.html">日常开发：按处境选 skill →</a></footer>
+</body>
+</html>

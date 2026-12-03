@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上下文经济：阶段边界的五个选项，和 implement-spec 的并发模型</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0015 · 流程 skill 的系统设计</p>
+  <h1>上下文经济：阶段边界的五个选项，和 implement-spec 的并发模型</h1>
+  <p class="lede">这套系统最贵的资源不是 token，是没被损耗的上下文。它规定了什么时候该留着上下文、什么时候该换新的，以及并行干活时怎样互不干扰。</p>
+</header>
+<main>
+<p class="key-point">除了「继续」，任何一种切换都会把一手来源变成二手来源，信息有损。所以「继续」排第一，「压缩」排最后，决定只在阶段与阶段之间的边界上做。</p>
+<h2>阶段与边界</h2>
+<p><strong>阶段</strong>是会话内的一块工作：访谈、实现、审查。这个定义故意保持模糊：当你觉得「好，这块做完了」，一个阶段就结束了。</p>
+<p><strong>阶段边界</strong>是两个阶段之间的间隙，也是唯一应该做上下文决策的地方。阶段进行中没有决策可做：要么继续，要么把剩下的活分给子代理。在阶段中途压缩上下文，agent 会丢掉主线。</p>
+<h2>五个选项与决策树</h2>
+<div class="table-scroll"><table><tr><th>选项</th><th>作用</th></tr><tr><td>继续</td><td>留在会话里，没有任何上下文切换</td></tr><tr><td><code>/clear</code></td><td>清空上下文窗口，从零开始</td></tr><tr><td><code>/handoff</code></td><td>写一个可移植的 markdown 文件，用它在新会话里播种</td></tr><tr><td>子代理</td><td>把任务送进它自己的上下文窗口，拿回一份报告</td></tr><tr><td><code>/compact</code></td><td>压缩当前上下文，用摘要给新会话播种</td></tr></table></div>
+<p>决策树自上而下走，第一个「是」获胜：</p>
+<ol><li><strong>能在当前会话里继续吗？</strong> 两种情况答案为是：下一阶段需要把本阶段当作一手来源；或者剩余的 smart zone（约 150k token）还装得下下一阶段。访谈到实现是标准的「是」，因为实现要的是原封不动的推理，不是它的摘要。</li><li><strong>上下文对接下来的事无关吗？</strong> 本次会话里的一切（探索、决策、死胡同）都可以丢弃，就 <code>/clear</code>。它是最便宜的一步，而且不是终点，旧会话仍然可以恢复。</li><li><strong>需要交接吗？</strong> <code>/handoff</code> 的适用面很窄，只有四种：换 harness（比如 Claude Code 换到 Codex）、搬到新目录或仓库、把工作发给同事、在阶段中途分叉出一个支线任务。原文强调「这份清单就是全部条款」。</li><li><strong>任务能挂机完成吗？</strong> 范围够紧、你离开键盘也能跑，就发给子代理，本会话原封不动。自动化审查是标准场景。</li><li><strong>否则，<code>/compact</code>。</strong> 给它传一条指令，比如「我们接下来要审查这块区域」，让摘要保住下一阶段需要的东西。</li></ol>
+<pre><code>来源                          信息      噪声      回旋余地
+一手（继续）                  完整      多        少
+二手（压缩、交接）            有损      少        多</code></pre>
+<p><code>/compact</code> 被称为「默认项，而不是第一选择」：它排在最底下，因为上面四个问题都更便宜或更精确。从这里起步的人的失败模式是，新会话对某个被摘要压平的决策自信满满地犯错。</p>
+<p>文档最后说，这五个问题都是判断题，同一个边界两天里可以走向两条路；价值在于<strong>按顺序</strong>、<strong>在边界处</strong>问它们。</p>
+<p>主流程因此要求第 1 到第 3 步（访谈、spec、拆票）留在同一个不间断的窗口里，到拆票之后再清空。</p>
+<h2>implement-spec：把任务图并行跑完</h2>
+<p>implement-spec 是这套系统里并发最密集的地方。它的设计对应对上下文腐烂的回答：让每个 worker 的窗口只装一张票。</p>
+<ol><li><strong>读 spec 和票图。</strong> 票不是一份步骤清单，而是一张带阻塞关系的任务图。</li><li><strong>可选的探索子代理。</strong> 先把各票需要的代码库和外部文档读一遍，笔记存在仓库外的一个目录里，后续所有 implementer 共用。</li><li><strong>建集成分支。</strong> 所有票最终都落在这一条分支上。draft PR 要等第一次合并之后才开，因为领先 main 零个提交的分支开不了 PR。</li><li><strong>每张票一个全新的 implementer 子代理。</strong> 各自在自己的 worktree、自己的分支上，尽可能在后台运行。它开始前先确认自己的分支基于集成分支，不是就 reset 过去；用 tdd 构建这张票；报告完成之前，把集成分支的最新提交合进自己的分支。</li><li><strong>merger 子代理</strong>把完成的票合入集成分支。</li><li><strong>前沿变了就再派。</strong> 合并之后重新计算哪些票的阻塞方已经全部完成，为它们启动新的 implementer。</li><li><strong>收尾。</strong> 所有票完成后，在集成分支上跑一次 code-review，再派一个全新的 implementer 一次性修完审查提出的所有问题。</li><li><strong>清理</strong>所有 implementer 的 worktree。</li></ol>
+<p>两个细节值得注意：</p>
+<ul><li><strong>冲突在 implementer 那边解决。</strong> 第 4 步要求 implementer 在报告前先合入集成分支的最新提交，所以 merger 拿到的分支已经包含集成分支的全部内容（这一句是我的推断）。</li><li><strong>和子代理的沟通要稀疏。</strong> 原文是「主要通过上下文指针沟通：指向 spec、ticket、研究笔记和既往 commit。不要复制指针已能拿到的信息」。</li></ul>
+<h2>handoff：交接文档里不写什么</h2>
+<p>handoff 把当前对话压成一份文档，存到系统临时目录而不是工作区。它有三条规矩：已有的 spec、ADR、issue、commit、diff 只按路径或 URL 引用，不重复内容；带一节「建议技能」，告诉下一个 agent 该调用哪些 skill；敏感信息打码。</p>
+<p>它和 to-spec 的分工是：to-spec 的产物是耐久的规格，handoff 的产物是 portable 的工作状态，前者进 tracker，后者用完即弃。</p>
+<aside class="callout"><p>与 orchestra-auto 的关系：orchestra-auto 的规格写明「优先在同一规划上下文完成 grill、spec 和拆票」，并且「工作阶段不再机械对应一个新 worker」。也就是说，编排并不等于每个阶段换一个 worker；只有工作范围、隔离需求、宿主能力或上下文质量要求跨会话时才交接。</p></aside>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/ask-snow/PHASE-BOUNDARIES.md">eng/ask-snow/PHASE-BOUNDARIES.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/ask-snow/SKILL.md">eng/ask-snow/SKILL.md：上下文卫生一节</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/implement-spec/SKILL.md">eng/implement-spec/SKILL.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/productivity/handoff/SKILL.md">prod/handoff/SKILL.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/docs/orchestra-auto/design/skill-workflow-spec.md">docs/orchestra-auto/design/skill-workflow-spec.md：用户参与与上下文</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0014-durable-artifacts.html">← 五种耐久工件：词汇表、ADR、spec、票、agent 简报各自怎么写、为什么这么写</a> · <a href="0016-implement-review.html">实现与审查为什么分开：tdd 的接缝、code-review 的两条轴、retro 的闭环 →</a></footer>
+</body>
+</html>

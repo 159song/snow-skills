@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日常开发：按处境选 skill</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0002 · 总览与速查</p>
+  <h1>日常开发：按处境选 skill</h1>
+  <p class="lede">先看本机有没有 Orca，这决定了你有两种工作方式。然后问自己处在哪个阶段：想法没定、方案定了要写、在写代码、出了问题，还是写完了要收尾。阶段定了，skill 也就定了。</p>
+</header>
+<main>
+<p class="key-point">没有 Orca，或者你明确要自己一步步走：按下面的表手动调用。装了 Orca：直接描述任务，orchestra-auto 会先宣告进了哪条分支再派 worker。拿不准用哪个时，运行 /snow-skills:ask-snow。</p>
+<h2>两种工作方式</h2>
+<div class="table-scroll"><table><tr><th></th><th>手动走流程</th><th>交给编排</th></tr><tr><td>什么时候</td><td>本机没有 Orca，或者任务很小、你想自己控制每一步</td><td>装了 Orca，并且任务有多步、需要隔离或需要留证据</td></tr><tr><td>怎么开始</td><td>你输入 <code>/snow-skills:&lt;名字&gt;</code></td><td>你用自然语言描述任务</td></tr><tr><td>谁干活</td><td>当前会话里的 agent</td><td>隔离 worktree 里的 worker，当前会话只负责路由、转达提问和验收</td></tr><tr><td>第几页</td><td>本页</td><td><a href="0003-orchestra-takeover.html">3</a></td></tr></table></div>
+<h2>主流程：从想法到交付</h2>
+<p>大多数工作走一条线：grill-with-docs，然后视情况绕道原型，再到 to-spec、to-tickets、implement 或 implement-spec，代码靠 tdd 构建并用 code-review 收尾，最后是 pr 和 retro。每一步的设计见 <a href="0011-flow-system-overview.html">11</a>，一个完整的走查见 <a href="0019-walkthrough.html">19</a>。</p>
+<p>一条上下文规则：grill-with-docs、to-spec、to-tickets 尽量在同一个窗口里做完，中途不要清空；之后每张票从新的窗口开始。为什么这样规定，见 <a href="0015-context-economy.html">15</a>。</p>
+<h2>处境与 skill</h2>
+<div class="table-scroll"><table><tr><th>处境</th><th>用</th><th>怎么触发</th><th>设计见</th></tr><tr><td>新仓库第一次用工程类 skill</td><td>setup-snow-skills</td><td>手动，每个仓库一次</td><td><a href="0012-config-contract.html">12</a></td></tr><tr><td>在仓库里，有个想法或技术选型没定</td><td>grill-with-docs</td><td>手动</td><td><a href="0013-frontier.html">13</a></td></tr><tr><td>不在任何仓库里，只想打磨一个计划</td><td>grill-me</td><td>手动</td><td><a href="0013-frontier.html">13</a></td></tr><tr><td>状态模型或界面要亲眼看了才能定</td><td>prototype</td><td>自动或手动</td><td><a href="0018-design-skills-wizard.html">18</a></td></tr><tr><td>决策依赖外部的事实、文档、API</td><td>research</td><td>自动或手动</td><td><a href="0011-flow-system-overview.html">11</a></td></tr><tr><td>项目大到一个会话装不下，路径不清</td><td>wayfinder</td><td>手动</td><td><a href="0013-frontier.html">13</a></td></tr><tr><td>方案定了，要做好几个会话</td><td>to-spec，然后 to-tickets</td><td>手动</td><td><a href="0014-durable-artifacts.html">14</a></td></tr><tr><td>边界清晰的一个改动，或一张票</td><td>implement</td><td>手动</td><td><a href="0016-implement-review.html">16</a></td></tr><tr><td>整张票图一次跑完</td><td>implement-spec</td><td>手动</td><td><a href="0015-context-economy.html">15</a></td></tr><tr><td>只想测试先行地写一个行为</td><td>tdd</td><td>自动或手动</td><td><a href="0016-implement-review.html">16</a></td></tr><tr><td>根因不明的 bug、偶发失败、回归</td><td>diagnosing-bugs</td><td>自动或手动</td><td><a href="0017-diagnose-triage.html">17</a></td></tr><tr><td>外部提来的 issue 堆着没人看</td><td>triage</td><td>手动</td><td><a href="0017-diagnose-triage.html">17</a></td></tr><tr><td>要 review 一个分支或 PR</td><td>code-review</td><td>自动或手动</td><td><a href="0016-implement-review.html">16</a></td></tr><tr><td>写 PR 正文</td><td>pr</td><td>自动</td><td><a href="0016-implement-review.html">16</a></td></tr><tr><td>只有你能做的操作：控制台、密钥、一次性迁移</td><td>wizard</td><td>自动或手动</td><td><a href="0018-design-skills-wizard.html">18</a></td></tr><tr><td>缺的信息在同事或别的团队手里</td><td>to-questionnaire</td><td>手动</td><td>本页</td></tr><tr><td>换目录、换工具，或者交给同事接着做</td><td>handoff</td><td>手动</td><td><a href="0015-context-economy.html">15</a></td></tr><tr><td>agent 刚说的话没看懂</td><td>wait-what</td><td>手动</td><td>本页</td></tr><tr><td>一次构建跑偏了，想改进 agent 的工作环境</td><td>retro</td><td>手动</td><td><a href="0016-implement-review.html">16</a></td></tr><tr><td>代码难测、接缝别扭，有空时整理</td><td>improve-codebase-architecture</td><td>手动</td><td><a href="0018-design-skills-wizard.html">18</a></td></tr><tr><td>想弄懂一个问题</td><td>explain</td><td>手动，先选 L1 到 L4</td><td><a href="0032-explain.html">32</a></td></tr><tr><td>想系统学会一个主题</td><td>learn-socratic</td><td>说「教我」「考考我」</td><td><a href="0031-learn-socratic.html">31</a></td></tr><tr><td>回答太长、抓不住下一步</td><td>i-have-adhd</td><td>手动，说 stop adhd mode 退出</td><td>本页</td></tr><tr><td>做 RAG、选向量库或分块策略</td><td>rag-lifecycle</td><td>自动</td><td><a href="0033-rag-routing.html">33</a></td></tr><tr><td>用 pi-agent SDK 做二次开发</td><td>dg-piagent</td><td>自动</td><td><a href="0036-piagent-concepts.html">36</a></td></tr><tr><td>命名、依赖方向、重试、复制、重构手法这一类判断</td><td>books 里对应的那本</td><td>自动</td><td><a href="0037-books.html">37</a></td></tr></table></div>
+<h2>四个容易走错的地方</h2>
+<ul><li><strong>不要分拣 to-tickets 产出的票。</strong> 它们本来就是 agent 可做的，triage 只处理不是你创建的 issue。</li><li><strong>在协调者的聊天里问过几轮，不等于做过 grill。</strong> 装了 Orca 时，写 ADR、to-spec、to-tickets 之前必须由 worker 走完访谈的分支，除非你明确说跳过。见 <a href="0021-routing-gate.html">21</a>。</li><li><strong>wayfinder 不要用在范围清楚的功能上。</strong> 它最慢，是给一个会话装不下的项目准备的。</li><li><strong>books 的触发词很宽。</strong> 「重构」「重试」「可读性」都会命中，一个任务可能同时加载好几本。觉得上下文被占得太多，就在请求里点名要用哪一本。</li></ul>
+<h2>几个只在本页出现的 skill</h2>
+<ul><li><strong>to-questionnaire</strong> 只问你两件事：发给谁，你需要拿回什么。然后针对对方知道、你不知道的那部分写问卷，存成 <code>to-questionnaire-&lt;主题&gt;.md</code>。问题按重要性排序，每题只问一件事。</li><li><strong>wait-what</strong> 的正文只有一句：要求 agent 补上背景，换一种讲法。中文版仍写着用简化技术英语重述，这是翻译留下的一个问题，见 <a href="0038-defects.html">38</a>。</li><li><strong>i-have-adhd</strong> 是一套临时的输出规则，第一行给下一步动作，多步工作编号，每轮重述状态，压住题外话。它和插件自带的 ste-80 风格是两回事，前者要你手动开启。</li></ul>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/ask-snow/SKILL.md">eng/ask-snow/SKILL.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/README.md">README.md：首次使用</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/setup-snow-skills/SKILL.md">eng/setup-snow-skills/SKILL.md</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0001-catalog.html">← 目录：46 个 skill 和 38 页讲解</a> · <a href="0003-orchestra-takeover.html">何时让 orchestra-auto 接管，接管之后会发生什么 →</a></footer>
+</body>
+</html>

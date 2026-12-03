@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>验收与收尾：四级证据、十行清单，和释放 worker 之前必须满足的条件</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0029 · orchestra-auto · 后半</p>
+  <h1>验收与收尾：四级证据、十行清单，和释放 worker 之前必须满足的条件</h1>
+  <p class="lede">worker 说做完了，不等于做完了。验收被拆成四级，每一级都要带证据才能标为真；收尾是一张十行的清单，逐行回到权威那里核对；而释放 worker 的动作被卡在清单后面。</p>
+</header>
+<main>
+<p class="key-point">没有证据引用的「已合并」写不进台账。grep 出一个字符串不算测试通过。worker_done 只记结算，不记验收。单向门的 PR 停在开着的状态，但它在台账和看板上一直可见。</p>
+<h2>验收记录：四级，每级一个证据</h2>
+<p>一次验收对应台账里的一条 <code>kind: acceptance</code> 记录，按票和 PR 记：</p>
+<pre><code>{
+  &quot;ticket&quot;: &quot;T-1&quot;, &quot;gate&quot;: [&quot;G-impl&quot;, &quot;G-merge&quot;], &quot;attempt&quot;: 1,
+  &quot;accepted_sha&quot;: &quot;aaaa…&quot;, &quot;pr&quot;: {&quot;number&quot;: 12, &quot;head_at_acceptance&quot;: &quot;aaaa…&quot;, &quot;base&quot;: &quot;main&quot;},
+  &quot;checks&quot;: [{&quot;name&quot;: &quot;tests&quot;, &quot;command&quot;: &quot;python3 -m pytest -q&quot;, &quot;result&quot;: &quot;pass&quot;, &quot;evidence_ref&quot;: &quot;logs/pytest.txt&quot;}],
+  &quot;review&quot;: {&quot;axis&quot;: [&quot;standards&quot;, &quot;spec&quot;], &quot;result&quot;: &quot;pass&quot;, &quot;evidence_ref&quot;: &quot;review.md&quot;},
+  &quot;levels&quot;: {
+    &quot;implemented&quot;:     {&quot;value&quot;: true, &quot;evidence_ref&quot;: &quot;answer#impl&quot;},
+    &quot;integrated&quot;:      {&quot;value&quot;: true, &quot;evidence_ref&quot;: &quot;pr/12&quot;},
+    &quot;merged&quot;:          {&quot;value&quot;: true, &quot;evidence_ref&quot;: &quot;pr/12#merged&quot;, &quot;merge_sha&quot;: &quot;bbbb…&quot;},
+    &quot;tracker_closed&quot;:  {&quot;value&quot;: false}
+  }
+}</code></pre>
+<p>四级是 implemented、integrated、merged、tracker_closed。每级的最低证据：</p>
+<div class="table-scroll"><table><tr><th>级或项</th><th>最低证据</th></tr><tr><td>开工</td><td>观测到 turnStart，或者这一次尝试留下的产物</td></tr><tr><td>测试</td><td>命令、结果、日志引用。搜索只证明字符串存在，不证明命令跑过</td></tr><tr><td>审查</td><td>两条轴的结果加引用；要豁免，spec 和 worker 的回答里必须同时写明理由</td></tr><tr><td>合并</td><td>PR 主机的 MERGED 状态、合并的 SHA，并且 <code>git merge-base --is-ancestor</code> 证明合并覆盖了验收时的那个提交</td></tr><tr><td>关票</td><td>从 tracker 读回的状态和时间</td></tr></table></div>
+<p>这个模型还容纳三种特殊情况：一张票对应多个 PR 的部分合并；永远不合并的 PR，记为 <code>terminal: never_merge</code> 并写明是人定的；被回滚或重开的票，追加一条新的观测，把对应的级改回 false，旧的历史不覆盖。</p>
+<h2>实际提交两条验收</h2>
+<p>先提交一条有问题的记录：把测试命令写成一条 grep，并且去掉 merged 一级的证据引用。它被拒绝，退出码 1，错误信息说明了两个原因：</p>
+<pre><code>{&quot;recorded&quot;: false, &quot;gate_passed&quot;: false, &quot;errors&quot;: [
+  &quot;checks[0].command is a grep: a grep only proves a string exists and does not prove the command ran&quot;,
+  &quot;levels.merged is claimed without evidence_ref; a level needs an evidence reference&quot;]}</code></pre>
+<p>这两句话直接对应事故 F12：没有证据的验收声明曾经可以通过，预检里的搜索只证明字符串存在。</p>
+<p>再提交完整的记录，并且附上一份从 PR 主机、tracker 和 git 读回来的权威数据。结果 <code>recorded: true, gate_passed: true</code>。同一条记录再提交一次，得到的是同一个记录号，不会多出一条。</p>
+<h2>收尾：十行清单</h2>
+<p>收尾被定义成一次对账，而不是一个声明。<code>closeout.py</code> 里的十行，每行写明事实、权威来源、能否事后重复核对：</p>
+<div class="table-scroll"><table><tr><th>#</th><th>事实</th><th>权威</th><th>能否重复</th></tr><tr><td>1</td><td>每个 PR 验收时的提交</td><td>台账里的验收记录</td><td>不能。只能在验收时写下，事后无法重建</td></tr><tr><td>2</td><td>PR 已合并、base、合并的提交</td><td>PR 主机</td><td>能</td></tr><tr><td>3</td><td>合并覆盖了验收时的提交</td><td>git 的祖先关系</td><td>能</td></tr><tr><td>4</td><td>main 包含这次合并</td><td>git</td><td>能</td></tr><tr><td>5</td><td>本地 main 已同步</td><td>git status、upstream，只允许快进</td><td>能</td></tr><tr><td>6</td><td>每张票都已集成</td><td>集成分支的祖先关系、PR 的 Closes</td><td>能</td></tr><tr><td>7</td><td>tracker 的状态</td><td>tracker 读回</td><td>能</td></tr><tr><td>8</td><td>worker 的生命周期</td><td>worker 详情、列表、释放的回执</td><td>能</td></tr><tr><td>9</td><td>看板投影</td><td>progress.json</td><td>能，但不是权威，只记缺口</td></tr><tr><td>10</td><td>单向门的待办</td><td>台账里的 pending</td><td>能</td></tr></table></div>
+<p>第 1 行是整张表里唯一不可重复的事实，所以验收记录必须当场落盘。第 9 行永远只记缺口，不会让清单变红。</p>
+<p>对我手写的一组数据运行 <code>closeout.py reconcile</code>，得到的结果：</p>
+<pre><code>{&quot;ready&quot;: false, &quot;classification&quot;: &quot;main_missing_merge&quot;, &quot;blocking&quot;: [4, 7],
+ &quot;rows&quot;: [{&quot;id&quot;: 1, &quot;status&quot;: &quot;ok&quot;}, …, {&quot;id&quot;: 4, &quot;status&quot;: &quot;blocked&quot;}, …, {&quot;id&quot;: 7, &quot;status&quot;: &quot;blocked&quot;},
+          …, {&quot;id&quot;: 9, &quot;status&quot;: &quot;gap&quot;}, {&quot;id&quot;: 10, &quot;status&quot;: &quot;ok&quot;}]}</code></pre>
+<p>这组权威数据是我手工编的，并不自洽，所以第 4 行被阻塞；tracker 里那张票还是打开的，所以第 7 行被阻塞。它恰好演示了清单的行为：任何一行阻塞，结论就是未就绪，并给出一个分类；第 9 行只是缺口。</p>
+<h2>单向门：停在开着的 PR</h2>
+<p>pr 这个 skill 要求判断合并是单向门还是双向门。单向门的 PR 协调者不合并，但它不能就这么被忘掉，所以写一条 pending：</p>
+<pre><code>{&quot;kind&quot;: &quot;pending&quot;, &quot;pending_type&quot;: &quot;human_merge&quot;, &quot;pr&quot;: 12, &quot;accepted_sha&quot;: &quot;…&quot;,
+ &quot;owner&quot;: &quot;human&quot;, &quot;condition&quot;: &quot;PR merged&quot;, &quot;check_after&quot;: &quot;…&quot;, &quot;status&quot;: &quot;pending&quot;}</code></pre>
+<p>人合并之后，协调者下一轮从 PR 主机读回合并的提交、确认 main 已同步、确认票已关闭。如果没有人启动协调者，这条待办在台账和看板上一直显示为「等待人工合并」，不会消失。这一条回应的是推测 P1 和事故 F14。</p>
+<h2>释放 worker 的门槛</h2>
+<p>释放销毁 worker 的 worktree，也就销毁了证据。所以规则是：释放之前必须确认 worker 已经结算，并且收尾记录已经落盘。成功路径至少要有验收记录和 dispatch、task、attempt、worktree 的对应关系；失败路径至少要有失败的分类和证据引用。释放的结果不明时先查 worker 详情。没结算，绝不释放。</p>
+<h2>回滚之后</h2>
+<p>有人回滚了一个已经合并的 PR 时，追加一条观测：</p>
+<pre><code>{&quot;ticket&quot;: &quot;T-1&quot;, &quot;pr&quot;: 12, &quot;level&quot;: &quot;merged&quot;, &quot;observation&quot;: &quot;revert&quot;, &quot;reason&quot;: &quot;reverted in #13&quot;, &quot;evidence_ref&quot;: &quot;pr/13&quot;}</code></pre>
+<p>之后查询这张票，merged 一级的值变成 false，原先的合并记录作为历史保留。这补上了旧模型的一个缺口：四级验收原先没有回滚和重开的失效路径。</p>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/scripts/acceptance.py">oa/scripts/acceptance.py</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/scripts/closeout.py">oa/scripts/closeout.py：文件头与十行清单</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/docs/orchestra-auto/design/orchestration-stability.md">docs/orchestra-auto/design/orchestration-stability.md：5.5 验收证据汇总、5.6 恢复与收尾对账</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/references/acceptance-and-closeout.md">oa/references/acceptance-and-closeout.md</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0028-run-health.html">← 运行健康：五个状态、十一个信号，以及「不知道」这个状态</a> · <a href="0030-dashboard.html">进度看板：一个只读的单例服务，坏了也不影响任何一次派活 →</a></footer>
+</body>
+</html>

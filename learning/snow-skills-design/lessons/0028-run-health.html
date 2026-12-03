@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>运行健康：五个状态、十一个信号，以及「不知道」这个状态</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0028 · orchestra-auto · 后半</p>
+  <h1>运行健康：五个状态、十一个信号，以及「不知道」这个状态</h1>
+  <p class="lede">一个 Run 现在是正常、卡住了，还是根本没人盯着？改造前，这个问题靠一个退出码回答，而且正常和致命错误返回的是同一个值。现在它是一台状态机，证据缺席本身就是一个状态。</p>
+</header>
+<main>
+<p class="key-point">健康有五种状态：健康、降级、阻塞、失联、未知。每个信号都按新鲜度评估，缺席的信号记为未知，永远不记为健康。状态本身不授权任何动作，只给出下一步该做什么。</p>
+<h2>五个状态和各自的下一步</h2>
+<div class="table-scroll"><table><tr><th>状态</th><th>含义</th><th>下一步</th></tr><tr><td>healthy</td><td>所有期望的信号都在有效期内，没有需要处理的待办</td><td>无</td></tr><tr><td>degraded</td><td>非关键的信号陈旧、监视被关、看板不可用、一次空等待</td><td>可以继续，记录原因</td></tr><tr><td>blocked</td><td>在等一个人或协调者的决定：单向门、升级事项、审批、队头阻塞的消息</td><td>记一条待办，不自动推进</td></tr><tr><td>lost</td><td>有正面的证据表明 agent 已经退出而没有发出 worker_done</td><td>是否重试，由协调者在人的边界内决定</td></tr><tr><td>unknown</td><td>证据缺席：从未观测到、超过有效期没有正面证据、存活无法核实</td><td>取证</td></tr></table></div>
+<p>代码里的状态次序是健康、降级、未知、阻塞、失联，严重程度依次上升；多个信号各自给出结论时，最严重的那个胜出。动作另有自己的一张优先表，最具体的一个胜出。</p>
+<h2>十一个信号</h2>
+<p>每个信号都有自己的来源和有效期，有效期都可以通过配置覆盖。默认值写在 health.py 的一张表里：</p>
+<div class="table-scroll"><table><tr><th>信号</th><th>看什么</th><th>默认窗口</th></tr><tr><td>heartbeat</td><td>worker 的心跳</td><td>前奏节奏的两倍再加 60 秒宽限；节奏未知就不评估</td></tr><tr><td>inbox、unacked、waiter_slot</td><td>旧收件器模式下的三个信号：收件阶段、未确认的批次、等待槽</td><td>收件阶段 15 分钟</td></tr><tr><td>worker_list、worker_show</td><td>Orca 报告的 worker 列表和单个 worker 的详情</td><td>观测 5 分钟内算新鲜</td></tr><tr><td>turnStart</td><td>是否观测到 worker 真正开工</td><td>派发后 120 秒的观测窗口，600 秒仍未证实就升级</td></tr><tr><td>progress</td><td>看板投影的新鲜度</td><td>300 秒；陈旧只记缺口，不参与评级</td></tr><tr><td>last_effective_progress</td><td>距上一次有效进展过了几轮。心跳不算进展</td><td>连续 3 轮无进展记为降级</td></tr><tr><td>reclaimable</td><td>可以回收的终端</td><td>600 秒</td></tr><tr><td>nested_roster</td><td>长程实施里嵌套的 implementer 名单</td><td>首次报告时</td></tr></table></div>
+<p>代码把这份表写得很直白：每一行都会被评估，缺席的行记为 unknown 并带上自己的证据，永远不是 healthy。native 模式下必须有 worker_list、worker_show、turnStart、last_effective_progress、reclaimable 这五个信号。</p>
+<p>几处细节各自回应一起事故或一条推测：</p>
+<ul><li><strong>心跳的阈值不写死。</strong> 用 worker 实际前奏的节奏推算；前奏里没有节奏，就记 unknown，不伪造一个阈值。</li><li><strong>关掉监视是允许的</strong>，但健康会记为降级，原因是 watch_disabled，并且要求定期轮询 worker 列表作为替代。</li><li><strong>心跳不等于进展。</strong> 连续三轮只有心跳、没有产物、提交或阶段的变化，就是降级。这回应的是推测 P3。</li><li><strong>字段缺失记 unknown，不记健康。</strong></li></ul>
+<h2>状态怎么转移</h2>
+<div class="table-scroll"><table><tr><th>转移</th><th>由谁授权</th></tr><tr><td>健康与降级之间互换</td><td>规则自动</td></tr><tr><td>任何状态到阻塞</td><td>有待决策的事项，记一条 decision 或 pending</td></tr><tr><td>阻塞回到健康</td><td>人或协调者</td></tr><tr><td>任何状态到未知</td><td>规则自动：证据缺席、超时、无法核实</td></tr><tr><td>未知到失联</td><td>规则，但要有正面的终止证据</td></tr><tr><td>失联到重试</td><td>协调者的显式决策</td></tr></table></div>
+<p>设计文档特意注明：释放 worker 不是健康状态的转移，而是结算之后的动作。健康状态本身不授权释放。</p>
+<h2>实际评估两次</h2>
+<p>第一次的信号是：worker 在运行，观测到了 turnStart，但连续三轮没有有效进展，只有心跳；监视被关。评估结果：</p>
+<pre><code>{&quot;state&quot;: &quot;degraded&quot;, &quot;next_action&quot;: &quot;poll_worker_list&quot;,
+ &quot;reasons&quot;: [{&quot;signal&quot;: &quot;last_effective_progress&quot;, &quot;state&quot;: &quot;degraded&quot;, &quot;reason&quot;: &quot;no_effective_progress&quot;},
+             {&quot;signal&quot;: &quot;watch&quot;, &quot;state&quot;: &quot;degraded&quot;, &quot;reason&quot;: &quot;watch_disabled&quot;}]}</code></pre>
+<p>第二次只改了一处：worker 的详情显示它已经退出，而且没有 worker_done。评估结果：</p>
+<pre><code>{&quot;state&quot;: &quot;lost&quot;, &quot;next_action&quot;: &quot;coordinator_retry_decision&quot;}</code></pre>
+<p>第一次的结果写进了台账，是一条 <code>kind: health</code> 的记录，带一个确定的记录号；同样的记录重放不会再写一条。</p>
+<aside class="callout pitfall"><p>我核实到的一处文档与命令不符：SKILL.md 和 recovery-and-health.md 都让协调者在没有进展时运行 <code>health.py collect --run-id &lt;Run&gt; --evaluate --compact</code>。但 collect 这个子命令没有 <code>--evaluate</code> 选项，实际运行会报「unrecognized arguments: --evaluate」并以退出码 2 结束。能跑通的写法是分两步：先 <code>collect --compact</code>，再 <code>evaluate --signals &lt;文件&gt;</code>。按文档照抄，这条排障命令会直接失败。</p></aside>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/scripts/health.py">oa/scripts/health.py：信号表、状态、默认配置</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/docs/orchestra-auto/design/orchestration-stability.md">docs/orchestra-auto/design/orchestration-stability.md：5.4 运行健康检查</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/references/recovery-and-health.md">oa/references/recovery-and-health.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/SKILL.md">oa/SKILL.md：阶段 3 第 4 步</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0027-crash-windows.html">← 崩溃窗口与对账：动到一半崩了，恢复时怎么知道该不该重做</a> · <a href="0029-acceptance-closeout.html">验收与收尾：四级证据、十行清单，和释放 worker 之前必须满足的条件 →</a></footer>
+</body>
+</html>

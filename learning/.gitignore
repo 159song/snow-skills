@@ -1,0 +1,4 @@
+# 学习工作区的运行时文件，不进仓库。
+# .server.json 是网页服务的身份标记（token 和进程号），只在本机有意义。
+.server.json
+__pycache__/

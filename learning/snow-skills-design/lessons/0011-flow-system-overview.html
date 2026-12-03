@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>这 27 个流程 skill 是一个系统：它要解决哪四种失败</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0011 · 流程 skill 的系统设计</p>
+  <h1>这 27 个流程 skill 是一个系统：它要解决哪四种失败</h1>
+  <p class="lede">把 engineering 和 productivity 下的 skill 当成 27 个互不相干的工具来记，是记不住的。它们是对 coding agent 四种典型失败方式的一套回答。</p>
+</header>
+<main>
+<p class="key-point">一次构建被切成几个阶段，阶段之间只靠耐久工件（词汇表、ADR、spec、票图、diff、PR 正文）交接；需要干净脑子的活派给全新上下文的子代理；决策留给人，事实交给 agent；最后由 retro 把教训写回环境。</p>
+<h2>要解决的四种失败</h2>
+<p>这组 skill 源自 mattpocock/skills，首版提交 <code>aa503fe</code> 从英文翻译进来，之后的 <code>9ea3a0b</code> 只做了改名：路由器改名为 ask-snow，初始化 skill 改名为 setup-snow-skills。流程的语义从翻译至今没有动过，所以下面的设计都是上游的原设计。</p>
+<ol><li><strong>做错东西。</strong> 需求里的分歧没被问出来，agent 替人做了决定。</li><li><strong>上下文腐烂。</strong> 长会话越过 smart zone（约 150k token）之后推理变钝；压缩又会丢掉「为什么」。</li><li><strong>跨会话失忆、术语漂移。</strong> 今天说的 account 和明天说的不是一回事。</li><li><strong>环境不进化。</strong> 同一个错误每次都要靠人指出来。</li></ol>
+<h2>总体回答：一条主流程，每一步留下一件工件</h2>
+<div class="table-scroll"><table><tr><th>步骤</th><th>skill</th><th>读什么</th><th>写下什么工件</th></tr><tr><td>1 敲定决策</td><td>grill-with-docs</td><td>代码库事实、你的回答</td><td>GLOSSARY.md、docs/adr/*.md</td></tr><tr><td>2 写规格</td><td>to-spec</td><td>当前对话、词汇表、ADR</td><td>spec issue</td></tr><tr><td>3 拆票</td><td>to-tickets</td><td>spec issue</td><td>一组 ticket，每个声明被谁阻塞</td></tr><tr><td>4 构建</td><td>implement 或 implement-spec</td><td>ticket、测试接缝</td><td>代码、分支、PR</td></tr><tr><td>5 审查</td><td>code-review</td><td>diff、CODING_STANDARDS.md、原始 spec</td><td>两轴报告</td></tr><tr><td>6 交付</td><td>pr</td><td>diff、测试输出、词汇表</td><td>PR 正文</td></tr><tr><td>7 复盘</td><td>retro</td><td>这次会话的日志、仓库的检查配置</td><td>自动检查、编码规范、导航指针</td></tr></table></div>
+<p>每一行的「写下什么工件」就是下一行的「读什么」。后面的页面逐个讲这些工件是怎么设计的，这里先记住三件事：</p>
+<ul><li><strong>工件比对话可靠。</strong> 对话会被清空、被压缩；写进 issue 或文件的规格不会。</li><li><strong>每个阶段用的上下文是新的。</strong> implement-spec 的每张票、code-review 的两条轴，都是全新窗口的子代理。它们能工作，是因为需要的东西都在工件里。</li><li><strong>系统有一份自己的写作规范。</strong> <code>writing-for-agents</code> 规定了这些 skill 和工件该怎么写，后面反复会引用它。</li></ul>
+<h2>这一组内部怎么分层</h2>
+<div class="table-scroll"><table><tr><th>层</th><th>skill</th><th>作用</th></tr><tr><td>路由器</td><td>ask-snow、PHASE-BOUNDARIES.md</td><td>告诉人当前处境该用哪个 skill，阶段之间该怎么处理上下文</td></tr><tr><td>配置</td><td>setup-snow-skills</td><td>每个仓库运行一次，写出 tracker、标签、领域文档三份配置</td></tr><tr><td>原语</td><td>grilling、domain-modeling、codebase-design、tdd</td><td>被其他 skill 调用的方法，不单独成流程</td></tr><tr><td>阶段入口</td><td>grill-with-docs、to-spec、to-tickets、implement、implement-spec、triage、wayfinder、retro</td><td>人手动调用，每个对应一个阶段</td></tr><tr><td>辅助</td><td>research、prototype、wizard、handoff、to-questionnaire、wait-what</td><td>在特定缺口出现时才用</td></tr></table></div>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/ask-snow/SKILL.md">eng/ask-snow/SKILL.md：主流程、入口匝道、独立 skill</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/ask-snow/PHASE-BOUNDARIES.md">eng/ask-snow/PHASE-BOUNDARIES.md：一手来源与二手来源</a></li><li>提交 <code>aa503fe</code>（首版翻译）与 <code>9ea3a0b</code>（改名），见 <code>git log --oneline -- skills/engineering</code></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0010-writing-for-agents.html">← writing-for-agents：这套 skill 背后的写法规范</a> · <a href="0012-config-contract.html">配置只写一次：setup-snow-skills 和它身后那份看不见的契约 →</a></footer>
+</body>
+</html>
