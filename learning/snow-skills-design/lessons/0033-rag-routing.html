@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rag-lifecycle 的设计：先判断阶段，再用四条硬规则约束住一个容易过时的话题</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0033 · rag-lifecycle</p>
+  <h1>rag-lifecycle 的设计：先判断阶段，再用四条硬规则约束住一个容易过时的话题</h1>
+  <p class="lede">RAG 的资料多、变化快，模型名和价格几个月就过期一次。这个 skill 的入口不教你选哪个向量库，它做的是另一件事：把你归到一个阶段，再用几条不会过时的规则框住接下来的讨论。</p>
+</header>
+<main>
+<p class="key-point">第 0 步永远是判断阶段：设计、构建、生产，或者只是评测。阶段决定用哪个工具、查哪一章、以什么收尾。完成判据是一句话：你能说出用户处在哪个阶段、下一步打开哪一章。</p>
+<h2>要解决的问题</h2>
+<p>RAG 的工作横跨三个性质很不一样的阶段，资料量又大：43 篇指南，15 章的生产检查清单，外加三个工具。如果 agent 一上来就翻资料，要么在错误的阶段给出建议，要么把大量无关内容读进上下文。</p>
+<p>这个 skill 由两部分合并而来：rag-architect 和 rag-skills 的指南（翻译收录），加上《生产级 RAG 系统》的 15 章生命周期，后者成了组织前者的骨架。仓库根目录那份 PDF 就是它的源材料。</p>
+<h2>阶段路由</h2>
+<div class="table-scroll"><table><tr><th>你的处境</th><th>阶段</th><th>动作</th></tr><tr><td>还没有系统，或者要推翻重来</td><td>设计时</td><td>走工具链：语料分析、管线设计、检索评测</td></tr><tr><td>架构已定，在实现某个环节</td><td>构建期</td><td>按章节地图打开对应那一章的指南</td></tr><tr><td>已上线或准备上线</td><td>生产期</td><td>按检查清单过相关的章</td></tr><tr><td>任何阶段对质量有疑问</td><td>评测</td><td>用评测器拿到数字，定位到章再改</td></tr></table></div>
+<p>判断不出阶段时，先问需求八问，见第 01 章的指南。</p>
+<h2>目录为什么按 15 章编号</h2>
+<p>guides 下的子目录是 <code>01-requirements</code> 到 <code>15-deployment</code>，编号对应 PDF 的章：需求、数据模型、摄取、分块、embedding、索引、检索、重排、上下文构建、生成、引用、评测、安全、可观测、部署。查一个具体环节时，编号本身就是索引。</p>
+<p>有两章没有单独的目录：第 05 章 embedding 的内容就是入口里的那张档位表，基准方法论放在 references 里；第 10 章生成的内容分散在第 09、11、12 章的指南和检查清单里。</p>
+<p>同一个阶段的问题还分两类，放在不同的位置：指南讲怎么做，<code>references/production_checklist.md</code> 是上线和重大变更时逐项勾选的清单。</p>
+<h2>四条硬规则</h2>
+<p>这四条是入口里标成「硬规则」的部分，也是这个 skill 里最不容易过时的内容。</p>
+<ol><li><strong>不把模型名和厂商价格当作现行事实。</strong> 入口只给档位表：快速自托管、均衡开源、质量 API、代码专用，每档点一个当前世代的例子，并要求去供应商页面核实。成本模型用占位表，列出「模型、每百万 token 的价格（待核实）、维度、截至日期」，让用户填实时数字。选型标准是耐用的，美元数字不是。</li><li><strong>每个设计以一次评测收尾。</strong> 没跑过评测的 RAG 设计只是假设，不是交付物。</li><li><strong>分块由语料决定。</strong> 选策略之前先在真实文档上跑分块优化器。</li><li><strong>权限与版本只存在事实层。</strong> 多租户或访问控制的需求一出现，权限数据就放进事实层，检索时过滤；向量索引是可以整体重建的派生物，永远不当权限的事实来源。</li></ol>
+<p>第一条的理由写在 references 里：embedding 模型和向量库的报价几个月就过期。基准方法那份文件的开头自带一条时效警告，注明它是哪一年的快照。</p>
+<h2>两层架构图</h2>
+<p><code>references/architecture.md</code> 用一张 Mermaid 图画了两层，上层是这个 skill 自己怎么路由，下层是一个真实 RAG 系统的 15 章生命周期。读图的要点有三条：</p>
+<ul><li><strong>两个唯一入口。</strong> skill 这一侧一切都从阶段路由进；系统那一侧，权限和版本的唯一事实来源是事实层（System of Record，比如 Postgres）。</li><li><strong>单向派生。</strong> 向量索引只从事实层派生出来。在线管线取内容走索引，验权限必须回到事实层，图上画的是一条「引用重新授权」的虚线。</li><li><strong>横切的两块。</strong> 安全横切整条在线管线，访问控制的过滤做在检索入口，不是事后补丁；评测的回归门禁卡住部署，部署时的 Shadow 和 Canary 对比结果进入可观测。</li></ul>
+<p>工具链上画了一个自环，代表下一页讲的验证循环。</p>
+<h2>与其他部分的关系</h2>
+<p>它是纯知识包，不在编排流程里。orchestra-auto 的路由表没有指向它的分支。它是模型调用的 skill，description 里列的触发场景是：设计 RAG 管线、选分块、embedding 或向量库、搭企业级 RAG、RAG 上生产或上线后的安全、可观测、评测、排障、降本。</p>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/skills/rag-lifecycle/SKILL.md">skills/rag-lifecycle/SKILL.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/rag-lifecycle/references/architecture.md">skills/rag-lifecycle/references/architecture.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/rag-lifecycle/references/production_checklist.md">skills/rag-lifecycle/references/production_checklist.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/rag-lifecycle/references/embedding_model_benchmark.md">skills/rag-lifecycle/references/embedding_model_benchmark.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/README.md">README.md：来源与致谢</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0032-explain.html">← explain 的设计：每次都先问一句，选完形式才开始讲</a> · <a href="0034-rag-tools.html">rag-lifecycle 的三个工具：算法、一次真实运行，和为什么验证循环跑不起来 →</a></footer>
+</body>
+</html>

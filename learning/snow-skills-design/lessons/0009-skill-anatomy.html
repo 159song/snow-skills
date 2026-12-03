@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>skill 的解剖：一个目录里有什么，谁能调用谁</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0009 · skill 的结构与写法</p>
+  <h1>skill 的解剖：一个目录里有什么，谁能调用谁</h1>
+  <p class="lede">46 个 skill 的目录结构几乎一样，但「谁能调用谁」有一条贯穿全局、却没有写在任何一处的规则。看懂这条规则，就知道为什么有的 skill 正文只有一句话。</p>
+</header>
+<main>
+<p class="key-point">凡是被别的 skill 用「调用 Skill 工具运行 X」点名的 X，都是模型调用的 skill。用户调用的 skill 别的 skill 调不到，所以需要被共享的方法必须做成模型调用，再给它们套一个用户调用的薄包装当入口。</p>
+<h2>一个 skill 由什么组成</h2>
+<pre><code>skills/engineering/tdd/
+  SKILL.md            入口：frontmatter 加正文
+  tests.md            细节放在旁边的文件里，正文用链接指过去
+  mocking.md
+  agents/openai.yaml  Codex 界面用的显示名和简介</code></pre>
+<p>frontmatter 里出现的键：</p>
+<div class="table-scroll"><table><tr><th>键</th><th>多少个 skill 在用</th><th>作用</th></tr><tr><td><code>name</code></td><td>全部</td><td>必须等于目录名。Claude Code 里的命令名是 <code>snow-skills:&lt;name&gt;</code></td></tr><tr><td><code>description</code></td><td>全部</td><td>模型调用的 skill：写给模型看的触发条件。用户调用的 skill：写给人看的一行摘要</td></tr><tr><td><code>disable-model-invocation: true</code></td><td>17 个</td><td>只允许人手动调用</td></tr><tr><td><code>license</code></td><td>15 个</td><td>books 的 14 本和 i-have-adhd，都来自 MIT 许可的上游</td></tr><tr><td><code>argument-hint</code></td><td>3 个</td><td>explain、handoff、learn-socratic，在命令行里提示参数</td></tr><tr><td><code>metadata</code></td><td>2 个</td><td>pr 记录出处（来自 Humanlayer 的 show-me），i-have-adhd 记录标签</td></tr></table></div>
+<p>SKILL.md 是入口而不是完整规程。tdd 的 SKILL.md 只有 38 行，示例和 mock 指南分别在 tests.md 和 mocking.md 里。这条原则来自 writing-for-agents 的信息层级，下一页细讲。</p>
+<h2>两种调用方式，两种代价</h2>
+<div class="table-scroll"><table><tr><th></th><th>模型调用</th><th>用户调用</th></tr><tr><td>做法</td><td>不写 <code>disable-model-invocation</code>；openai.yaml 不写 policy</td><td>frontmatter 写 <code>disable-model-invocation: true</code>；openai.yaml 写 <code>allow_implicit_invocation: false</code></td></tr><tr><td>谁能触发</td><td>模型自己判断场景触发，其他 skill 也能加载它；你当然也可以手动输入</td><td>只有你手动输入命令</td></tr><tr><td>description 写给谁</td><td>模型：带上触发分支和适用场景</td><td>人：一行摘要，不带触发词</td></tr><tr><td>付的是哪种代价</td><td>上下文负载：description 每一轮都占 token 和注意力</td><td>认知负载：你得记得它存在</td></tr></table></div>
+<p>选择规则只有一句，出自 SKILL-MECHANICS.md：「只有当 agent 必须能自主触达这个 skill，或其他 skill 必须触达它时，才选模型调用。如果它只会被手动触发，就做成用户调用，不付上下文负载。」</p>
+<p>engineering 和 productivity 里共 26 个流程 skill，按这条规则划分的结果：</p>
+<ul><li><strong>模型调用（11 个）</strong>：grilling、domain-modeling、codebase-design、tdd、code-review、research、prototype、pr、wizard、diagnosing-bugs、writing-for-agents。全是原语或参考。</li><li><strong>用户调用（15 个）</strong>：ask-snow、setup-snow-skills、grill-with-docs、grill-me、to-spec、to-tickets、implement、implement-spec、triage、wayfinder、improve-codebase-architecture、retro、handoff、to-questionnaire、wait-what。全是阶段入口或带副作用的动作。</li></ul>
+<p>全仓库带 <code>disable-model-invocation: true</code> 的是 17 个，在上面 15 个之外还有 explain 和 i-have-adhd。</p>
+<p>用户调用的 skill 一多就记不住，这份认知负载由<strong>路由式 skill</strong> 收回：ask-snow 把其他 skill 各是什么、何时用哪个列成一张图。但它只能提示，不能触发，因为它自己就是用户调用的，没有 description，除了人以外谁也触达不了它。</p>
+<h2>没有写出来的那条规则</h2>
+<p>我核对了每一个「调用 Skill 工具运行 X」的地方，被点名的 X 全是模型调用的 skill：</p>
+<div class="table-scroll"><table><tr><th>调用方</th><th>它加载的原语</th></tr><tr><td>grill-with-docs</td><td>grilling、domain-modeling</td></tr><tr><td>grill-me</td><td>grilling</td></tr><tr><td>triage</td><td>grilling、domain-modeling</td></tr><tr><td>wayfinder</td><td>grilling、domain-modeling、research、prototype</td></tr><tr><td>improve-codebase-architecture</td><td>codebase-design、grilling、domain-modeling</td></tr><tr><td>implement</td><td>tdd、code-review</td></tr><tr><td>implement-spec</td><td>tdd、code-review</td></tr><tr><td>tdd</td><td>codebase-design，只当参考查阅</td></tr><tr><td>retro</td><td>writing-for-agents</td></tr></table></div>
+<p>这不是巧合，而是调用方式的必然结果：一个用户调用的 skill，别的 skill 根本加载不了。</p>
+<p>最说明问题的细节是：implement-spec 的 implementer 直接调用 tdd，而不是 <code>/implement</code>。implement 的正文才 17 行，本来很适合被复用，但它是用户调用的，所以 implement-spec 只能把 implement 里那句「调用 tdd」自己再写一遍。</p>
+<h2>薄包装：正文只有一句话的 skill</h2>
+<pre><code>---
+name: grill-with-docs
+description: 一场无情的访谈，用来打磨计划或设计，并在此过程中同步创建文档（ADR 和词汇表）。
+disable-model-invocation: true
+---
+
+调用 Skill 工具两次，分别是 &quot;grilling&quot; 和 &quot;domain-modeling&quot;。</code></pre>
+<p>grill-me、wait-what 的正文同样只有一句。按整个文件的行数算，research 是 12 行，implement 是 17 行。它们薄是有意的：</p>
+<ul><li>访谈的方法只写在 grilling 一处，grill-me、grill-with-docs、triage、wayfinder 用的是同一份。如果把规则复制进各个入口，四处的规则迟早会分叉，这违反单一事实来源。</li><li>「有状态」和「无状态」的区别只在于有没有同时加载 domain-modeling，也就是会不会就地写词汇表和 ADR。</li><li>包装器给了人一个好记的命令名，而它自己的 description 不常驻上下文，不付上下文负载。</li></ul>
+<h2>什么时候该把一个 skill 拆出来</h2>
+<p>SKILL-MECHANICS.md 给的条件是：当某一段内容有一个你确实会在提示里用到的独立引导词，或者另一个 skill 必须触达它时，拆出一个模型调用的 skill。代价是新的 description 会常驻上下文，所以这份独立触达必须物有所值。</p>
+<aside class="callout pitfall"><p>一个已核实的维护缺口：调用策略在两端各写了一份，17 对 <code>disable-model-invocation</code> 和 <code>allow_implicit_invocation</code> 现在完全一致，但没有测试比对它们。另外 SKILL-MECHANICS.md 只讲了 Claude Code 的字段，Codex 那一半的规则只写在 skills/explain/AGENTS.md 里。</p></aside>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/skills/productivity/writing-for-agents/SKILL-MECHANICS.md">prod/writing-for-agents/SKILL-MECHANICS.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/ask-snow/SKILL.md">eng/ask-snow/SKILL.md：路由器</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/grill-with-docs/SKILL.md">eng/grill-with-docs/SKILL.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/implement/SKILL.md">eng/implement/SKILL.md 与 eng/implement-spec/SKILL.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/explain/AGENTS.md">skills/explain/AGENTS.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/tests/test_plugin_integration.py">tests/test_plugin_integration.py：name 等于目录名</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0008-release-mirror.html">← 发布：私有仓库开发，main 自动镜像到公开仓库</a> · <a href="0010-writing-for-agents.html">writing-for-agents：这套 skill 背后的写法规范 →</a></footer>
+</body>
+</html>

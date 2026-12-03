@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>前沿：同一个调度思路，用在问题、决策和票三个尺度上</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0013 · 流程 skill 的系统设计</p>
+  <h1>前沿：同一个调度思路，用在问题、决策和票三个尺度上</h1>
+  <p class="lede">grilling 一轮问哪些问题、implement-spec 接下来派哪张票、wayfinder 这个会话解决哪张决策票，用的是同一条规则。看懂一次，三个 skill 就都看懂了。</p>
+</header>
+<main>
+<p class="key-point">前沿（frontier）是「前置条件已经全部满足、现在就能动手」的那一组节点。每一轮把整个前沿处理完，处理结果会让新的节点进入前沿，直到前沿为空。</p>
+<h2>尺度一：grilling 里的问题</h2>
+<p>grilling 把一次访谈映射成一棵<strong>设计树</strong>：每个决策都会分支出依赖它的其他决策。它不是想到什么问什么，而是按轮推进：</p>
+<pre><code>❓ Q1 - 限流维度：按 IP、按账号，还是两者都限？
+➡️ 两者都限：IP 防撞库，账号防定向爆破
+---
+❓ Q2 - 超限响应：返回 429 加 Retry-After？
+➡️ 是</code></pre>
+<ul><li><strong>一轮问完整个前沿。</strong> 前沿是所有前置条件都已敲定的决策。只有 Q1 敲定之后，「计数器存在哪里」才进入前沿，所以它属于第二轮。</li><li><strong>每个问题附推荐答案</strong>，措辞让你回一个「是」就能接受。</li><li><strong>事实归 agent。</strong> 前沿上的问题如果需要环境里的事实（部署了几个副本、某个接口现在返回什么），派一个全新上下文的子代理去查，不问你，也不因此卡住其他问题。决策才留给你。</li><li><strong>完成判据</strong>有两条：前沿为空，并且你确认已经达成共同理解。在那之前不据此动手。</li></ul>
+<h2>尺度二：to-tickets 和 implement-spec 里的票</h2>
+<p>to-tickets 把 spec 拆成一组 ticket，每张票声明<strong>被谁阻塞</strong>。于是票构成一张有向图，前沿是「阻塞方全部完成的票」。</p>
+<p>implement-spec 就是围绕这张图调度的：</p>
+<ol><li>读 spec 和票图，算出前沿。</li><li>前沿上的每张票派一个 implementer 子代理，各自在自己的 worktree 和分支上，后台运行。</li><li>一张票完成，由 merger 子代理合入集成分支。</li><li>合并可能改变前沿（新票的阻塞方都完成了），回到第 2 步。</li><li>所有票完成后，在集成分支上跑一次 code-review。</li></ol>
+<p>拆票时有一条专门的考问：「阻塞边对不对：每个 ticket 是否只依赖真正卡住它的 ticket？」多写一条阻塞边，就少一分并行；少写一条，两个 implementer 就会撞车。</p>
+<aside class="callout"><p>例外：宽重构。重命名一个全库都在用的符号，没有任何垂直切片能保持测试绿着落地。to-tickets 规定这种改动按扩张、收缩来排：先在旧形态旁边加新形态（一张票），再按目录分批迁移调用点（每批一张票，都被扩张票阻塞），最后删掉旧形态（被所有迁移票阻塞）。</p></aside>
+<h2>尺度三：wayfinder 里的决策票</h2>
+<p>工作大到一个会话装不下时，wayfinder 在 issue tracker 上画一张地图：一个带 <code>wayfinder:map</code> 标签的 issue，它的子 issue 是一张张决策票。这里的规则最完整，因为要跨多个会话、还可能有多个会话并行：</p>
+<ul><li><strong>前沿</strong>是「未关闭、未阻塞、未被认领的子 issue」。</li><li><strong>认领就是并发锁。</strong> 认领的方式是把票分配给自己，而且必须是这个会话的第一个写操作。并发的会话看到票已有受理人，就会跳过。</li><li><strong>阻塞用 tracker 原生的依赖关系</strong>，为的是让人不打开地图也能在 tracker 界面里看见哪些票可拿。</li><li><strong>每个会话最多解决一张非 research 票。</strong> research 票由后台子代理并行解决。</li><li><strong>建票分两遍。</strong> 先把所有票建出来，第二遍再连阻塞边，因为 issue 要先有真实 id 才能互相引用；如果先写占位的 <code>#&lt;n&gt;</code>，tracker 会把它自动链接到一个不相干的 issue。</li></ul>
+<p>地图刻意不完整。看不清的部分叫<strong>战争之雾</strong>，记在地图的 Not yet specified 小节里。该开票还是该记成雾，判据是「现在能不能把问题陈述得足够精确」，而不是「现在能不能回答它」：问题已经锐利就该开票，哪怕它还被阻塞；还说不锐利的不要预先切成票。</p>
+<h2>为什么是同一个词</h2>
+<p>writing-for-agents 把这类词叫<strong>引导词</strong>：它已经活在模型的预训练里，作为一个 token 被反复使用，逐渐积累出一个分布式的定义，用最少的 token 锚定一整片行为。原文举的例子就是 lesson、fog of war、tracer bullets。</p>
+<p>我的推断：把「只处理依赖已满足的节点，并行处理完整个就绪集合」这一套拓扑调度，原样用在问题、决策和构建三个层面，学一次就够，三个 skill 的行为也因此彼此一致。</p>
+<aside class="callout pitfall"><p>已核实的缺陷：中文票的阻塞关系 orchestra-auto 认不出。to-tickets 的本地票模板把阻塞方写成 <code>**被谁阻塞：**</code>，把「无」写成 <code>无（可立即开工）</code>，用的是全角括号。而 orchestra-auto 的 chain.py 里，<code>BLOCKED_BY</code> 这个正则只认 <code>blocked by</code>、<code>阻塞于</code>、<code>依赖</code> 三种写法，<code>NO_BLOCKERS</code> 只认半角括号。我实际跑过：模板里的两种写法都匹配不上。后果是自阻塞、未知的阻塞方、阻塞成环这三项检查，在按中文模板写的本地票上不会报任何错。</p></aside>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/skills/productivity/grilling/SKILL.md">prod/grilling/SKILL.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/to-tickets/SKILL.md">eng/to-tickets/SKILL.md：垂直切片、宽重构、考问用户</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/implement-spec/SKILL.md">eng/implement-spec/SKILL.md：九个步骤</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/wayfinder/SKILL.md">eng/wayfinder/SKILL.md：地图、Ticket 类型、战争之雾、调用</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/productivity/writing-for-agents/SKILL.md">prod/writing-for-agents/SKILL.md：引导词一节</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/scripts/chain.py">oa/scripts/chain.py 第 183–195 行：BLOCKED_BY 与 NO_BLOCKERS</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0012-config-contract.html">← 配置只写一次：setup-snow-skills 和它身后那份看不见的契约</a> · <a href="0014-durable-artifacts.html">五种耐久工件：词汇表、ADR、spec、票、agent 简报各自怎么写、为什么这么写 →</a></footer>
+</body>
+</html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新增一个 skill 并发布：要改的地方，和每一步背后的原因</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0004 · 总览与速查</p>
+  <h1>新增一个 skill 并发布：要改的地方，和每一步背后的原因</h1>
+  <p class="lede">加一个 skill 通常要动 4 到 6 个文件。其中有测试守着的只有一部分，其余靠你自己记得。这一页按操作顺序列出每一步，并说明它为什么存在、漏了会怎样。</p>
+</header>
+<main>
+<p class="key-point">目录与 SKILL.md、agents/openai.yaml、Claude 清单里登记、两份清单同步升版本号、README 的收录表。漏了清单登记，Claude Code 里看不到这个 skill；漏了升版本号，已安装的用户可能拿不到更新。</p>
+<h2>步骤</h2>
+<ol><li><strong>开分支，不要直接在 main 上改。</strong> main 每来一次提交就自动镜像到公开仓库。见 <a href="0008-release-mirror.html">8</a>。</li><li><strong>选位置。</strong> 工程流程放 <code>skills/engineering/</code>，个人效率类放 <code>skills/productivity/</code>，独立的知识包放 <code>skills/&lt;名字&gt;/</code>，书籍规则放 <code>skills/books/</code>。</li><li><strong>先决定调用方式。</strong> agent 必须自己找到它，或者别的 skill 要调用它，就做成模型调用；只会被你手动触发，就做成用户调用。这决定了 frontmatter 和 openai.yaml 怎么写。见 <a href="0009-skill-anatomy.html">9</a>。</li><li><strong>写 SKILL.md。</strong> <code>name</code> 必须等于目录名。写之前先读 writing-for-agents，见 <a href="0010-writing-for-agents.html">10</a>；写的时候可以直接调用 <code>/snow-skills:writing-for-agents</code>。入口保持短，细节放到旁边的文件里。</li><li><strong>写 <code>agents/openai.yaml</code>。</strong> 放 <code>display_name</code> 和 <code>short_description</code>；用户调用的 skill 再加 <code>policy: allow_implicit_invocation: false</code>。</li><li><strong>在 <code>.claude-plugin/plugin.json</code> 的 skills 数组里加一行</strong>，形如 <code>&quot;./skills/&lt;路径&gt;&quot;</code>。Codex 不用改清单，它按目录发现。为什么两边不一样，见 <a href="0005-two-hosts.html">5</a>。</li><li><strong>升版本号。</strong> 两份 plugin.json 改成同一个新版本。两端的安装缓存都以版本号为目录名，不升版本，宿主可能继续用旧缓存。</li><li><strong>更新 README。</strong> 在「收录内容」表里加一行；内容来自上游的，在「来源与致谢」和 LICENSE 里写上出处。工程流程类的 skill 还要在 ask-snow 的路由图里加一句，否则没人知道什么时候用它。</li><li><strong>本地试用。</strong> 在仓库根目录运行 <code>claude --plugin-dir .</code>，加载的是工作区当前的文件。Codex 要先提交，再按 README 用 <code>git archive</code> 导出后安装。</li><li><strong>跑测试。</strong> <code>python3 -m unittest discover -s tests</code>，Python 3.10 以上，不需要安装任何东西。</li><li><strong>开 PR，合并。</strong> CI 在 Linux 和 macOS 上跑测试；合进 main 后自动镜像到公开仓库。</li><li><strong>用户侧更新。</strong> <code>claude plugin marketplace update snow-skills</code>，然后更新插件。</li></ol>
+<h2>每一步谁在守</h2>
+<div class="table-scroll"><table><tr><th>约束</th><th>有没有测试</th></tr><tr><td>Claude 清单和磁盘上的 SKILL.md 一一对应，没有重复</td><td>有</td></tr><tr><td><code>name</code> 等于目录名</td><td>有</td></tr><tr><td>两份清单版本号相同，格式是 x.y.z</td><td>有</td></tr><tr><td>版本号在该升的时候升了</td><td>没有</td></tr><tr><td>两端的调用策略一致</td><td>没有</td></tr><tr><td>README、ask-snow 提到了新 skill</td><td>没有</td></tr><tr><td>新 skill 里的相对链接有效</td><td>只有 orchestra-auto 有</td></tr><tr><td>frontmatter 只用规定的键、description 足够长、入口不超过 180 行</td><td>只有 orchestra-auto 有</td></tr></table></div>
+<p>测试的细节见 <a href="0007-contract-tests.html">7</a>。</p>
+<h2>一份现成的样例</h2>
+<p>提交 <code>aac4c51</code> 收录了 learn-socratic 和 i-have-adhd，改动正好是一份最小的清单：</p>
+<pre><code>.claude-plugin/plugin.json                               +2
+LICENSE                                                  +2
+README.md                                                修改
+skills/productivity/i-have-adhd/SKILL.md                 新增
+skills/productivity/i-have-adhd/agents/openai.yaml       新增
+skills/productivity/learn-socratic/SKILL.md              新增
+skills/productivity/learn-socratic/agents/openai.yaml    新增</code></pre>
+<p>可以运行 <code>git show --stat aac4c51</code> 对照着看。那次提交没有升版本号，版本是之后发布 0.3.0 时统一升的。</p>
+<h2>两个容易忽略的检查点</h2>
+<ul><li><strong>公开。</strong> 不要把私有内容合进 main：内部地址、客户名称、这个学习工作区。<code>learning/</code> 目前没有写进 .gitignore。镜像推送从不强制，公开仓库如果多出了这边没有的提交，镜像任务会失败，需要人来处理。</li><li><strong>description 的写法。</strong> 模型调用的 skill，description 是常驻上下文的触发指针：把引导词放在最前面，每个分支一个触发词。orchestra-auto 的 description 带有「必须重新进入路由门禁」这样的强措辞，是因为它要拦住所有写操作；普通的 skill 不要照抄。</li></ul>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/.claude-plugin/plugin.json">.claude-plugin/plugin.json</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/tests/test_plugin_integration.py">tests/test_plugin_integration.py</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/.github/workflows/tests.yml">.github/workflows/tests.yml 与 mirror.yml</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/README.md">README.md：安装、Codex CLI、发布</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/productivity/writing-for-agents/SKILL-MECHANICS.md">prod/writing-for-agents/SKILL-MECHANICS.md</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0003-orchestra-takeover.html">← 何时让 orchestra-auto 接管，接管之后会发生什么</a> · <a href="0005-two-hosts.html">一份内容，两个宿主：清单为什么一个逐条列、一个只给目录 →</a></footer>
+</body>
+</html>

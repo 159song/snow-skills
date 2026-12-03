@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配置只写一次：setup-snow-skills 和它身后那份看不见的契约</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0012 · 流程 skill 的系统设计</p>
+  <h1>配置只写一次：setup-snow-skills 和它身后那份看不见的契约</h1>
+  <p class="lede">六个 skill 都知道 issue tracker 在哪，却没有任何一个 skill 的正文里写着那个路径。配置是怎么送到它们手里的，是这一组 skill 里最不显眼、也最容易出问题的设计。</p>
+</header>
+<main>
+<p class="key-point">setup-snow-skills 把配置写成「常驻的一行指针 + 外置的一份适配器文档」。skill 只说抽象动词，文档负责把动词翻译成命令，同一份 skill 因此能跑在 GitHub、GitLab 和本地文件三种 tracker 上。</p>
+<h2>机制：setup 写了哪两样东西</h2>
+<p><code>setup-snow-skills</code> 开头自述是「提示词驱动，不是确定性脚本。先探索，呈现发现，与用户确认，然后再写」。它的流程有四步：</p>
+<ol><li><strong>探索。</strong> 读 <code>git remote</code>、根目录的 CLAUDE.md 和 AGENTS.md、GLOSSARY.md、<code>docs/adr/</code>、<code>.scratch/</code>，以及 monorepo 信号。能靠探索定论的小节直接跳过：没装 triage 就不问标签，不是 monorepo 就不问布局。</li><li><strong>逐节提问。</strong> 一节一个问题，每个问题都先给推荐答案，你回一个词就能接受。</li><li><strong>给草稿。</strong> 把要写进每个文件的内容先给你改。</li><li><strong>写入。</strong> 只编辑已经存在的那一个文件：有 CLAUDE.md 就改它，否则改 AGENTS.md，都没有就问你要建哪个。文件里已经有 <code>## Agent skills</code> 块时就地更新，不追加第二份。</li></ol>
+<p>它最终留下的是两类文件。第一类是写进 CLAUDE.md 或 AGENTS.md 的一个块，每个小节只有一句话加一个指针：</p>
+<pre><code>## Agent skills
+
+### Issue tracker
+
+Issue 存放在 GitHub Issues（acme/api），用 gh。见 `docs/agents/issue-tracker.md`。
+
+### Triage labels
+
+沿用五个默认角色标签。见 `docs/agents/triage-labels.md`。
+
+### Domain docs
+
+single-context。见 `docs/agents/domain.md`。</code></pre>
+<p>第二类是 <code>docs/agents/</code> 下的三份文档，它们才是配置的正文。</p>
+<h2>关键决定：skill 说动词，文档给命令</h2>
+<p>to-tickets 的正文只说「把 ticket 发布到已配置的 tracker」，不说 <code>gh issue create</code>。翻译工作在 <code>docs/agents/issue-tracker.md</code> 里完成。以本地 tracker 的种子文档为例，它就是一张「skill 说 X，你做 Y」的对照表：</p>
+<div class="table-scroll"><table><tr><th>skill 说的抽象动词</th><th>本地 tracker 文档给的命令或路径</th></tr><tr><td>发布到 issue tracker</td><td>在 <code>.scratch/&lt;feature-slug&gt;/</code> 下新建文件</td></tr><tr><td>取回相关 ticket</td><td>读取被引用路径上的文件</td></tr><tr><td>寻路操作：地图</td><td><code>.scratch/&lt;effort&gt;/map.md</code></td></tr><tr><td>寻路操作：认领</td><td>设 <code>Status: claimed</code> 并保存，然后才开始任何工作</td></tr><tr><td>寻路操作：前沿</td><td>扫描 <code>.scratch/&lt;effort&gt;/issues/</code>，找未关闭、未阻塞且未被认领的文件</td></tr></table></div>
+<p>GitHub 的种子文档做同样的翻译，只是右边换成 <code>gh issue create</code>、<code>gh issue view</code> 这类命令。setup-snow-skills 目录里因此有四个种子文件：<code>issue-tracker-github.md</code>、<code>issue-tracker-gitlab.md</code>、<code>issue-tracker-local.md</code>，以及一个「其他 tracker」的口子，由你用一段话描述，它从零写。</p>
+<aside class="callout"><p>为什么这样设计：这相当于把 ports &amp; adapters 用在了提示词上。skill 是深模块，tracker 文档是 adapter（这一句是我的推断，文件里没有明说）。好处是 to-tickets、to-spec、wayfinder、triage 都不必关心你用的是哪种 tracker。</p></aside>
+<h2>消费方怎么拿到配置</h2>
+<p>六个 skill 用的是同一句话：「issue tracker（和 triage 标签词汇表）应该已经提供给你了。如果没有，让用户运行 <code>/setup-snow-skills</code>」。这句话出现在 to-spec、to-tickets、implement-spec、code-review、wayfinder、triage 里。</p>
+<p>我对 <code>skills/engineering</code> 和 <code>skills/productivity</code> 做了全文搜索：<strong>除了 setup-snow-skills 自己，没有任何流程 skill 写出 <code>docs/agents/</code> 这个路径。</strong> 也就是说，真正把配置送进上下文的是 CLAUDE.md 里那个常驻加载的块。agent 读到「见 docs/agents/issue-tracker.md」这句指针，才会去打开那份文档。</p>
+<p>这正是 writing-for-agents 里「上下文指针」的做法：常驻的只有一行，正文放在指针后面，需要时才加载。</p>
+<h2>第三份文档：领域文档的消费规则</h2>
+<p><code>docs/agents/domain.md</code> 规定其他 skill 探索代码之前要做的事，它本身也体现了几条设计取舍：</p>
+<ul><li><strong>文件不存在时静默继续。</strong> 原文是「不要标记它们的缺失；不要预先建议创建」。GLOSSARY 和 ADR 由 domain-modeling 在术语或决策真正敲定时才惰性创建，避免出现一份空壳词汇表。</li><li><strong>产出必须用词汇表的词。</strong> issue 标题、测试名、重构提案都要用 GLOSSARY.md 里定义的术语，不漂移到 <code>_Avoid_</code> 列出的同义词。</li><li><strong>与 ADR 冲突要明说。</strong> 文档给了固定句式：「与 ADR-0007（事件溯源订单）矛盾，但值得重启讨论，因为……」，禁止静默覆盖。</li></ul>
+<aside class="callout pitfall"><p>代价：契约是隐式的。全靠 CLAUDE.md 那个块被加载。块缺失或被人精简掉时，其他 skill 只能从「没有提供」这个模糊状态退回去，要求你重跑 setup。orchestra-auto 因此另写了 <code>init-check.py</code>，在派活前显式检查目标仓库「含 <code>## Agent skills</code>、两份文件非空」。</p></aside>
+<h2>两个已经被核实的不一致</h2>
+<ul><li><strong>wayfinder 的兜底和别人不同。</strong> 其他 skill 发现没有 tracker 时让你运行 setup，wayfinder 却写着「如果没有提供 tracker，默认用本地 markdown tracker」。</li><li><strong>本地 Status 行身兼两职。</strong> 普通 issue 的 <code>Status:</code> 行记的是 triage 角色（<code>ready-for-agent</code> 等），wayfinder 票的 <code>Status:</code> 行记的是 <code>claimed</code> 或 <code>resolved</code>，to-tickets 的本地票模板又把 <code>Status:</code> 写成加粗。三种写法共用一个字段名。</li></ul>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/setup-snow-skills/SKILL.md">eng/setup-snow-skills/SKILL.md：流程与写入规则</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/setup-snow-skills/issue-tracker-local.md">eng/setup-snow-skills/issue-tracker-local.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/setup-snow-skills/domain.md">eng/setup-snow-skills/domain.md</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/engineering/to-tickets/SKILL.md">eng/to-tickets/SKILL.md 第 11 行、eng/wayfinder/SKILL.md 第 25 行：消费方的原话</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/orchestra-auto/references/routing-and-chains.md">oa/references/routing-and-chains.md：init-check.py 检查的内容</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0011-flow-system-overview.html">← 这 27 个流程 skill 是一个系统：它要解决哪四种失败</a> · <a href="0013-frontier.html">前沿：同一个调度思路，用在问题、决策和票三个尺度上 →</a></footer>
+</body>
+</html>

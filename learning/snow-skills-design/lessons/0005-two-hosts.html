@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一份内容，两个宿主：清单为什么一个逐条列、一个只给目录</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/pages.css">
+</head>
+<body class="page lesson">
+<nav class="crumbs"><a href="../">← 进度面板</a></nav>
+<header>
+  <p class="kicker">讲解 0005 · 插件骨架</p>
+  <h1>一份内容，两个宿主：清单为什么一个逐条列、一个只给目录</h1>
+  <p class="lede">Claude Code 和 Codex 用不同的方式找 skill，而插件又想按主题分组嵌套。两个约束一叠加，就得出了现在这份「一边 46 行、一边 1 行」的清单。</p>
+</header>
+<main>
+<p class="key-point">Claude Code 只加载 .claude-plugin/plugin.json 里逐个列出的 skill，因为它自动发现只往目录下看一层；Codex 直接扫描 skills/ 目录。所以分组嵌套的目录结构在 Claude 端必须手工登记，这份清单也就成了目录结构的一份副本。</p>
+<h2>约束</h2>
+<ul><li>README 第一句就是设计目标：「仓库根目录是一个名为 snow-skills 的插件，Claude Code 和 Codex 共用 skills/ 中的全部技能」。提交 <code>5b2f951</code> 的标题是「整合 Claude Code 与 Codex 双端技能集」，同一个提交新增了 <code>.codex-plugin/plugin.json</code>。</li><li>skill 按主题分组嵌套：<code>skills/engineering/tdd</code>、<code>skills/books/clean-code</code>，而不是平铺的 46 个目录。</li></ul>
+<h2>决策一：Claude 清单逐条列出，Codex 只给目录</h2>
+<p>两份清单对 skill 的写法：</p>
+<pre><code>// .claude-plugin/plugin.json
+{ &quot;version&quot;: &quot;0.3.1&quot;, &quot;skills&quot;: [&quot;./skills/orchestra-auto&quot;, &quot;./skills/rag-lifecycle&quot;, &quot;./skills/engineering/tdd&quot;, &quot;... 共 46 项&quot;] }
+
+// .codex-plugin/plugin.json
+{ &quot;version&quot;: &quot;0.3.1&quot;, &quot;skills&quot;: &quot;./skills/&quot;, &quot;hooks&quot;: { &quot;...&quot;: &quot;...&quot; } }</code></pre>
+<p>测试里的注释写明了原因：「Codex discovers skills by directory; Claude Code needs each one listed.」</p>
+<p>这一点被实际验证过：把仓库导出到一个临时目录，删掉 <code>skills</code> 字段后运行 <code>claude plugin validate .</code>，它只识别出 4 个 skill：dg-piagent、explain、orchestra-auto、rag-lifecycle，全部在 <code>skills/</code> 的顶层。也就是说 Claude Code 的自动发现只往下看一层，嵌套一层的 42 个 skill 它看不见。</p>
+<aside class="callout"><p>取舍：可以把目录拍平成 <code>skills/&lt;name&gt;</code>，两端都靠自动发现。代价是失去分组。现在的做法保住了分组，但清单成了目录结构的一份缓存。writing-for-agents 里有一句话正好对应：「复述环境的文档是一份缓存」，而缓存需要一致性检查，这个检查就是后面讲的契约测试。</p></aside>
+<h2>决策二：一个 marketplace 两端共用，仓库根目录就是插件</h2>
+<p><code>.claude-plugin/marketplace.json</code> 里插件自己的 <code>source</code> 写的是 <code>&quot;./&quot;</code>。Claude Code 读这个文件；本机的 Codex 二进制里也能找到 <code>.claude-plugin/marketplace.json</code> 这个字符串，说明它同样认这个位置。README 的目录说明写的是「共享 marketplace 和 Claude Code 清单」。</p>
+<p>两端的安装缓存都按版本号分目录：<code>~/.claude/plugins/cache/snow-skills/snow-skills/</code> 下有 0.3.0 和 0.3.1，<code>~/.codex/plugins/cache/snow-skills/snow-skills/</code> 下有 0.3.1。</p>
+<aside class="callout pitfall"><p>代价：<code>source: &quot;./&quot;</code> 意味着装进缓存的是整个仓库，包括 tests/、docs/、.github/ 和仓库根目录那份 594 KB 的 PDF，两端的缓存目录里都能看到它们。</p></aside>
+<h2>决策三：调用策略每个 skill 写两份</h2>
+<p>一个 skill 能不能被模型自己触发，在两端是用不同的字段表达的，所以每个 skill 要写两处：</p>
+<div class="table-scroll"><table><tr><th></th><th>Claude Code</th><th>Codex</th></tr><tr><td>只允许用户手动调用</td><td>SKILL.md 的 frontmatter 写 <code>disable-model-invocation: true</code></td><td><code>agents/openai.yaml</code> 写 <code>policy: allow_implicit_invocation: false</code></td></tr><tr><td>允许模型自动触发</td><td>不写这个字段</td><td>不写 policy</td></tr></table></div>
+<p>目前 17 个 SKILL.md 写了 <code>disable-model-invocation: true</code>，恰好是这 17 个 skill 的 openai.yaml 写了 <code>allow_implicit_invocation: false</code>，两个集合逐个比对完全相同。另外 17 个 skill 没有 openai.yaml：books 的 14 本，加上 orchestra-auto、rag-lifecycle、dg-piagent，它们在 Codex 里走默认策略。</p>
+<p>openai.yaml 里还放 Codex 界面要用的字段，比如 <code>display_name</code> 和 <code>short_description</code>。</p>
+<aside class="callout pitfall"><p>代价：同一个意思写在两个文件里，而且没有测试守着。tests/ 目录里没有任何一处提到 openai.yaml。哪一天改了一处忘了另一处，CI 不会报错。</p></aside>
+<h2>仓库根目录各文件归谁读</h2>
+<div class="table-scroll"><table><tr><th>文件</th><th>谁读</th><th>放什么</th></tr><tr><td><code>.claude-plugin/marketplace.json</code></td><td>Claude Code、Codex</td><td>marketplace 的定义，插件 <code>source</code> 是 <code>./</code></td></tr><tr><td><code>.claude-plugin/plugin.json</code></td><td>Claude Code</td><td>版本号，46 个 skill 的路径</td></tr><tr><td><code>.codex-plugin/plugin.json</code></td><td>Codex</td><td>版本号，<code>&quot;skills&quot;: &quot;./skills/&quot;</code>，SessionStart 钩子</td></tr><tr><td><code>output-styles/ste-80.md</code></td><td>Claude Code 自动发现；Codex 经钩子读取</td><td>输出风格，两端共用一份正文</td></tr><tr><td><code>skills/**/SKILL.md</code></td><td>两端</td><td>skill 的入口</td></tr><tr><td><code>skills/**/agents/openai.yaml</code></td><td>Codex</td><td>显示名、简介、是否允许隐式调用</td></tr></table></div>
+<h2>走查：从安装到输入 /snow-skills:tdd</h2>
+<ol><li><code>claude plugin marketplace add 159song/snow-skills</code>。Claude Code 读 <code>.claude-plugin/marketplace.json</code>，找到名为 snow-skills 的插件，它的源是仓库根本身。</li><li><code>claude plugin install snow-skills@snow-skills</code>。整个仓库被复制到 <code>cache/snow-skills/snow-skills/0.3.1/</code>，目录名取自 plugin.json 的 version。上一版 0.3.0 的目录还在，里面多了一个 <code>.orphaned_at</code> 标记。</li><li>Claude Code 读 plugin.json 的 skills 数组，逐个路径加载 SKILL.md。命令名带插件的命名空间：<code>snow-skills:&lt;frontmatter 里的 name&gt;</code>，比如 <code>snow-skills:tdd</code>。name 必须等于目录名，这一点由测试保证。</li><li>自动发现 <code>output-styles/ste-80.md</code>，下一页讲它怎么生效。</li><li>你输入 <code>/snow-skills:tdd</code>，加载的是 <code>skills/engineering/tdd/SKILL.md</code>。tdd 没有设 <code>disable-model-invocation</code>，所以它的 description 常驻在上下文里，模型也可以自己触发它。</li></ol>
+<p>开发时不用走缓存：在仓库根目录运行 <code>claude --plugin-dir .</code>，读的是工作区当前的文件。</p>
+<p>Codex 这边的对应过程是：<code>codex plugin add snow-skills@snow-skills</code> 读 <code>.codex-plugin/plugin.json</code>，扫描 <code>./skills/</code> 发现全部 skill，再按各 skill 的 openai.yaml 决定能不能隐式调用。这一段是宿主的行为，我没有在真实的 Codex 会话里验证过。</p>
+<section class="sources"><h2>来源</h2><ol><li><a href="https://github.com/159song/snow-skills/blob/main/.claude-plugin/plugin.json">.claude-plugin/plugin.json</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/.codex-plugin/plugin.json">.codex-plugin/plugin.json</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/.claude-plugin/marketplace.json">.claude-plugin/marketplace.json</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/tests/test_plugin_integration.py">tests/test_plugin_integration.py：ManifestTests</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/README.md">README.md：安装</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/productivity/writing-for-agents/SKILL.md">prod/writing-for-agents/SKILL.md：修剪一节</a></li><li><a href="https://github.com/159song/snow-skills/blob/main/skills/explain/AGENTS.md">skills/explain/AGENTS.md：双端调用方式的说明</a></li></ol></section>
+</main>
+<footer class="page-foot"><a href="0004-add-a-skill.html">← 新增一个 skill 并发布：要改的地方，和每一步背后的原因</a> · <a href="0006-output-style.html">输出风格 ste-80：同一份正文，两条注入路径，其中一条还没被验证过 →</a></footer>
+</body>
+</html>

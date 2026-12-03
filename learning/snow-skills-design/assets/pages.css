@@ -1,0 +1,19 @@
+/* 讲解页的补充样式。
+   learn.css 由 learn-socratic 这个 skill 发布，workspace.py init 会覆盖它，所以不能改；
+   这里只放为这批设计深读页加的几条规则，由 build.py 在 learn.css 之后引入。 */
+
+/* 表头不折行。中文可以在任意两个字之间断开，表头一旦被挤成一字一行就很难读。 */
+.lesson main th,
+.reference main th {
+  white-space: nowrap;
+}
+
+/* 窄屏上让代码块换行，而不是横向滚动。
+   这批页面里有单行很长的 JSON 记录和命令，横向滚动在手机上几乎没法读。 */
+@media (max-width: 30rem) {
+  .lesson main pre,
+  .reference main pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
