@@ -20,7 +20,7 @@ books/<book-name>/
 
 ## 对外接口与调用方式
 
-- 每本书注册为插件内一个独立 skill，可被 Claude 按任务自动触发，也可 `/书名` 手动调用。
+- 每本书注册为插件内一个独立 skill，只能手动调用：`/snow-skills:<书名>`。SKILL.md 带 `disable-model-invocation: true`，14 个 description 不再常驻每个会话的上下文；需要某本书时手动加载。
 - 加载协议（写在每本书的 `SKILL.md` 中）：默认 mini → 预算紧张用 nano → 权衡不足才查 full。
 
 ## 关键依赖与数据流

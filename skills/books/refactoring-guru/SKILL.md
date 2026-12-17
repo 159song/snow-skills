@@ -2,6 +2,7 @@
 name: refactoring-guru
 description: "应用 Refactoring.Guru 的规则：诊断代码坏味道、选择针对性重构手法、防止清理演变成失控重设计时使用。触发词：坏味道、code smell、重构手法、refactoring catalog。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # Refactoring.Guru 重构目录规则集

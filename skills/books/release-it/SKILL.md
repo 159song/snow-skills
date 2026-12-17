@@ -2,6 +2,7 @@
 name: release-it
 description: "应用 Michael Nygard《发布！》（Release It!）的生产可靠性规则：设计失败处理、超时、重试、熔断器、舱壁、可观测性或部署行为时使用。触发词：熔断器、舱壁、超时、重试、稳定模式、生产故障。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《发布！》（Release It!，Michael T. Nygard）规则集

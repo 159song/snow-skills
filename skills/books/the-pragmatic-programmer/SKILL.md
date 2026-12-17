@@ -2,6 +2,7 @@
 name: the-pragmatic-programmer
 description: "应用 Hunt 与 Thomas《程序员修炼之道》（The Pragmatic Programmer）的规则：改进工程判断、反馈回路、DRY 知识、正交性、自动化与适应性设计时使用。触发词：DRY、正交、自动化、原型、快速反馈、程序员修炼之道。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《程序员修炼之道》（The Pragmatic Programmer，Hunt & Thomas）规则集

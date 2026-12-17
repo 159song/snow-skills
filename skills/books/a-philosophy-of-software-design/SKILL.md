@@ -2,6 +2,7 @@
 name: a-philosophy-of-software-design
 description: "应用 John Ousterhout《软件设计哲学》（A Philosophy of Software Design）的规则：降低复杂度、设计深模块与信息隐藏、评审 API 和抽象时使用。触发词：复杂度管理、深模块、浅模块、信息隐藏、软件设计哲学。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《软件设计哲学》（A Philosophy of Software Design，John Ousterhout）规则集

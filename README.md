@@ -72,6 +72,17 @@ codex plugin add snow-skills@snow-skills
 
 在 Claude Code 中想理解某个问题时，输入 `/snow-skills:explain 为什么重试会导致重复下单？`。在支持的界面中先弹出单选框，选择 L1 简明文本、L2 静态图解、L3 交互 HTML 或 L4 讲解动画后再开始。
 
+## 安全 hook
+
+插件自带一个 `PreToolUse` hook（`hooks/hooks.json` → `hooks/guard-merge-push.sh`），只对 Claude Code 生效：
+
+- 遇到以下命令时弹出权限确认，即使在 bypass 模式下也会弹：`gh pr merge`、`gh api …/pulls/<n>/merge`、推送到 `main`/`master`（显式写出分支、`HEAD:main`、`--all`/`--mirror`，或者当前在 main 上直接 `git push`）。
+- 其他命令直接放行。推送 feature 分支不受影响。
+- 依赖 `jq`。输入无法解析时选择确认而不是放行。
+- 关闭方法：设置环境变量 `SNOW_GUARD_MERGE_PUSH=0`。
+
+只写在 CLAUDE.md 里的「合并和推送先等人批准」在 bypass 模式下没有任何约束力，这个 hook 让它真正生效。
+
 ## 用 learn-socratic 学习
 
 说「教我 X」「考考我 X」时，`learn-socratic` 用简单模式：一次问一个问题，一切都在对话里，不创建文件。
@@ -105,7 +116,7 @@ codex plugin add snow-skills@snow-skills
 | `productivity/*`（6 个） | 源自 mattpocock/skills（翻译），已独立演进 | grilling 追问、交接、问卷、写作等生产力 skill |
 | `productivity/learn-socratic` | janestreet/agent_skills 的 `socratic-tutor`（翻译收录，已改名），完整模式为原创并吸收了 mattpocock 的 `teach` | 苏格拉底式辅导：摸底定级、0–5 级技能图、一次只问一个问题、间隔复习、结业考核。简单模式只在对话里进行；完整模式建工作区、进度面板和讲解页，见[上文](#用-learn-socratic-学习) |
 | `productivity/i-have-adhd` | ayghri/i-have-adhd（翻译收录，只收核心 skill） | 手动开启的输出规则：第一行给下一步动作、多步编号、每轮重述状态、不跑题 |
-| `books/*`（14 个） | 源自 ciembor/agent-rules-books，已独立演进 | 14 本经典软件工程书提炼的规则集（mini/nano/full 三档）：整洁代码、整洁架构、DDD 三部曲、重构、DDIA、PoEAA、发布！、程序员修炼之道等 |
+| `books/*`（14 个） | 源自 ciembor/agent-rules-books，已独立演进 | 手动调用（`/snow-skills:<书名>`）。14 本经典软件工程书提炼的规则集（mini/nano/full 三档）：整洁代码、整洁架构、DDD 三部曲、重构、DDIA、PoEAA、发布！、程序员修炼之道等 |
 
 ## 结构
 
@@ -115,6 +126,7 @@ codex plugin add snow-skills@snow-skills
 .github/workflows/  # CI：Linux 与 macOS 上运行 tests/
 docs/orchestra-auto/design/  # orchestra-auto 的设计文档
 output-styles/      # 两端共用的表达规则
+hooks/              # Claude Code hook：合并 PR / 推送 main 前要人确认
 tests/              # orchestra-auto 脚本与 learn-socratic 完整模式的测试（只用标准库）
 skills/
   orchestra-auto/   # 编排入口（SKILL.md + references/ + scripts/ + evals/）

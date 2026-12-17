@@ -2,6 +2,7 @@
 name: implementing-domain-driven-design
 description: "应用 Vaughn Vernon《实现领域驱动设计》（红皮书）的战术实现规则：构建聚合、领域事件、仓储、应用服务或上下文集成时使用。触发词：聚合根、领域事件、仓储、应用服务、Saga。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《实现领域驱动设计》（红皮书，Vaughn Vernon）规则集

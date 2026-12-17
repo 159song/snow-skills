@@ -2,6 +2,7 @@
 name: clean-code
 description: "应用 Robert C. Martin《代码整洁之道》（Clean Code）的规则：改进可读性、命名、函数设计、职责划分或日常可测试代码时使用。触发词：命名、小函数、可读性、代码整洁。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《代码整洁之道》（Clean Code，Robert C. Martin）规则集

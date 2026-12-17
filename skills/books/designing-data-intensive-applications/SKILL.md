@@ -2,6 +2,7 @@
 name: designing-data-intensive-applications
 description: "应用 Martin Kleppmann《设计数据密集型应用》（DDIA）的数据系统规则：设计可靠性、扩展性、一致性、复制、分区、事务、流处理或 schema 演进时使用。触发词：数据系统、复制、分区、一致性、流处理、DDIA。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《设计数据密集型应用》（DDIA，Martin Kleppmann）规则集

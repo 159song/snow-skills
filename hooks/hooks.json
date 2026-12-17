@@ -1,0 +1,17 @@
+{
+  "description": "snow-skills guard: merging a PR or pushing to main/master asks for a human yes, even in bypass mode. Off with SNOW_GUARD_MERGE_PUSH=0.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/guard-merge-push.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
