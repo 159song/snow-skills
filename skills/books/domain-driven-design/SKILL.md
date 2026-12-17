@@ -2,6 +2,7 @@
 name: domain-driven-design
 description: "应用 Eric Evans《领域驱动设计》（蓝皮书）的战略设计规则：建模复杂领域、划定限界上下文、守护统一语言或设计聚合时使用。触发词：限界上下文、统一语言、聚合、上下文映射、DDD 蓝皮书。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《领域驱动设计》（蓝皮书，Eric Evans）规则集

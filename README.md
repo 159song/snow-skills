@@ -105,7 +105,7 @@ codex plugin add snow-skills@snow-skills
 | `productivity/*`（6 个） | 源自 mattpocock/skills（翻译），已独立演进 | grilling 追问、交接、问卷、写作等生产力 skill |
 | `productivity/learn-socratic` | janestreet/agent_skills 的 `socratic-tutor`（翻译收录，已改名），完整模式为原创并吸收了 mattpocock 的 `teach` | 苏格拉底式辅导：摸底定级、0–5 级技能图、一次只问一个问题、间隔复习、结业考核。简单模式只在对话里进行；完整模式建工作区、进度面板和讲解页，见[上文](#用-learn-socratic-学习) |
 | `productivity/i-have-adhd` | ayghri/i-have-adhd（翻译收录，只收核心 skill） | 手动开启的输出规则：第一行给下一步动作、多步编号、每轮重述状态、不跑题 |
-| `books/*`（14 个） | 源自 ciembor/agent-rules-books，已独立演进 | 14 本经典软件工程书提炼的规则集（mini/nano/full 三档）：整洁代码、整洁架构、DDD 三部曲、重构、DDIA、PoEAA、发布！、程序员修炼之道等 |
+| `books/*`（14 个） | 源自 ciembor/agent-rules-books，已独立演进 | 手动调用（`/snow-skills:<书名>`）。14 本经典软件工程书提炼的规则集（mini/nano/full 三档）：整洁代码、整洁架构、DDD 三部曲、重构、DDIA、PoEAA、发布！、程序员修炼之道等 |
 
 ## 结构
 

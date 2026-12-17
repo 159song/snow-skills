@@ -2,6 +2,7 @@
 name: refactoring
 description: "应用 Martin Fowler《重构》（Refactoring）的规则：在保持可观测行为不变的前提下小步改进既有代码结构时使用。触发词：重构、行为保持、小步安全重构、测试保护网。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《重构》（Refactoring，Martin Fowler）规则集

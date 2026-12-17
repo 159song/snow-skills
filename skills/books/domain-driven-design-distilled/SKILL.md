@@ -2,6 +2,7 @@
 name: domain-driven-design-distilled
 description: "应用 Vaughn Vernon《领域驱动设计精粹》（DDD Distilled）的轻量 DDD 规则：以最少仪式使用限界上下文、子域、上下文映射与战术建模时使用。触发词：核心域、支撑域、通用域、子域划分、上下文映射。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《领域驱动设计精粹》（DDD Distilled，Vaughn Vernon）规则集

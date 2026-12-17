@@ -2,6 +2,7 @@
 name: working-effectively-with-legacy-code
 description: "应用 Michael Feathers《修改代码的艺术》的规则：用特征测试、接缝（seam）、Sprout/Wrap 方法安全修改难以测试的遗留代码时使用。触发词：遗留代码、特征测试、接缝、seam、sprout method、wrap method。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《修改代码的艺术》（Working Effectively with Legacy Code，Michael Feathers）规则集

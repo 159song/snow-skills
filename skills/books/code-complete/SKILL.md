@@ -2,6 +2,7 @@
 name: code-complete
 description: "应用 Steve McConnell《代码大全》（Code Complete）的构建规则：实现子程序、变量、类、控制流、防御式代码或测试时使用。触发词：防御式编程、子程序设计、伪代码编程、代码大全。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《代码大全》（Code Complete，Steve McConnell）规则集

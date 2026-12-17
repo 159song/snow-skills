@@ -2,6 +2,7 @@
 name: clean-architecture
 description: "应用 Robert C. Martin《整洁架构》（Clean Architecture）的规则：把业务策略与框架、数据库、UI、基础设施细节分离时使用。触发词：依赖规则、用例边界、整洁架构、Clean Architecture。"
 license: MIT
+disable-model-invocation: true
 ---
 
 # 《整洁架构》（Clean Architecture，Robert C. Martin）规则集
