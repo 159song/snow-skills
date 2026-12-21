@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "ea76699a-9a56-41cb-91d6-ca1071c6a862",
+  "path": "skills/engineering/pr",
+  "path_key": "skills/engineering/pr",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

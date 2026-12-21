@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "c20b347d-1cce-4e92-b8bc-dda2531d8eab",
+  "path": "skills/books/refactoring-guru",
+  "path_key": "skills/books/refactoring-guru",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

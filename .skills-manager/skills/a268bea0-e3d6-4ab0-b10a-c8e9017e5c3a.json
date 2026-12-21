@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "a268bea0-e3d6-4ab0-b10a-c8e9017e5c3a",
+  "path": "skills/engineering/triage",
+  "path_key": "skills/engineering/triage",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

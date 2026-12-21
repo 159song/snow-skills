@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "a6b4c8ba-a0f8-42e2-a923-a1b02217c735",
+  "path": "skills/books/the-pragmatic-programmer",
+  "path_key": "skills/books/the-pragmatic-programmer",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

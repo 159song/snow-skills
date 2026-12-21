@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "e1683650-d3cd-44a2-beba-b91ddca9bebd",
+  "path": "skills/engineering/code-review",
+  "path_key": "skills/engineering/code-review",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

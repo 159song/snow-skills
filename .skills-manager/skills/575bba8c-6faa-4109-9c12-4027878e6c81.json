@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "575bba8c-6faa-4109-9c12-4027878e6c81",
+  "path": "skills/books/domain-driven-design",
+  "path_key": "skills/books/domain-driven-design",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

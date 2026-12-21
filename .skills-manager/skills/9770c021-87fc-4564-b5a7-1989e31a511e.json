@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "9770c021-87fc-4564-b5a7-1989e31a511e",
+  "path": "skills/books/working-effectively-with-legacy-code",
+  "path_key": "skills/books/working-effectively-with-legacy-code",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

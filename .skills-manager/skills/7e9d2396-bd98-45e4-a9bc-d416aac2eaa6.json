@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "7e9d2396-bd98-45e4-a9bc-d416aac2eaa6",
+  "path": "skills/books/release-it",
+  "path_key": "skills/books/release-it",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "5b37b444-a5cd-4e19-9399-6aa8094fdc04",
+  "path": "skills/books/designing-data-intensive-applications",
+  "path_key": "skills/books/designing-data-intensive-applications",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

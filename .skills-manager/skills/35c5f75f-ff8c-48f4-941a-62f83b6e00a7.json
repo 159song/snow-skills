@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "35c5f75f-ff8c-48f4-941a-62f83b6e00a7",
+  "path": "skills/dg-piagent",
+  "path_key": "skills/dg-piagent",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

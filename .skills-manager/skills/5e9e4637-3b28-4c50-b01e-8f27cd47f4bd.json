@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "5e9e4637-3b28-4c50-b01e-8f27cd47f4bd",
+  "path": "skills/engineering/diagnosing-bugs",
+  "path_key": "skills/engineering/diagnosing-bugs",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

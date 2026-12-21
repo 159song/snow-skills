@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "bf1577c0-a6ec-4559-9dec-0348bc30dc61",
+  "path": "skills/engineering/wizard",
+  "path_key": "skills/engineering/wizard",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

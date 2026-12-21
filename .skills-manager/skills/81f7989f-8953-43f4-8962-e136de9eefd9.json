@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "81f7989f-8953-43f4-8962-e136de9eefd9",
+  "path": "skills/productivity/grilling",
+  "path_key": "skills/productivity/grilling",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

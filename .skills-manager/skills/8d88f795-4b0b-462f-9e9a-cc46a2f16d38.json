@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "8d88f795-4b0b-462f-9e9a-cc46a2f16d38",
+  "path": "skills/engineering/research",
+  "path_key": "skills/engineering/research",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

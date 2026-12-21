@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "da3a1a6c-81b5-4dc2-9ad5-6196561f579d",
+  "path": "skills/engineering/domain-modeling",
+  "path_key": "skills/engineering/domain-modeling",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

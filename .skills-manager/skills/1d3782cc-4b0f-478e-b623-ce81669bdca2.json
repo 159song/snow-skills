@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "1d3782cc-4b0f-478e-b623-ce81669bdca2",
+  "path": "skills/books/code-complete",
+  "path_key": "skills/books/code-complete",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "16a6279b-1e95-455c-a3cb-37f1c2313fa0",
+  "path": "skills/explain",
+  "path_key": "skills/explain",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "2d91a600-4b94-41fb-942f-bc96a4307366",
+  "path": "skills/productivity/i-have-adhd",
+  "path_key": "skills/productivity/i-have-adhd",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

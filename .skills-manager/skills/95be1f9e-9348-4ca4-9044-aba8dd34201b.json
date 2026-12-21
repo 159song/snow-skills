@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "95be1f9e-9348-4ca4-9044-aba8dd34201b",
+  "path": "skills/engineering/prototype",
+  "path_key": "skills/engineering/prototype",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

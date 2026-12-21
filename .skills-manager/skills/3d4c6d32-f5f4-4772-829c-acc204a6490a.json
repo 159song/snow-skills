@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "3d4c6d32-f5f4-4772-829c-acc204a6490a",
+  "path": "skills/engineering/tdd",
+  "path_key": "skills/engineering/tdd",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

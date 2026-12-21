@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "1a8edc0e-1525-4970-88b4-13270d4f5ec6",
+  "path": "skills/productivity/wait-what",
+  "path_key": "skills/productivity/wait-what",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

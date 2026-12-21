@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "22fb1a8d-ded6-4251-a38e-5ee5d8db4ebd",
+  "path": "skills/productivity/learn-socratic",
+  "path_key": "skills/productivity/learn-socratic",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

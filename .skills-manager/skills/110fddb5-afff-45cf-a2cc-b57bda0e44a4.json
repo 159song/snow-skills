@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "110fddb5-afff-45cf-a2cc-b57bda0e44a4",
+  "path": "skills/books/clean-architecture",
+  "path_key": "skills/books/clean-architecture",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

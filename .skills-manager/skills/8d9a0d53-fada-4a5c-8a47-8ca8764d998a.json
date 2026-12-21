@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "8d9a0d53-fada-4a5c-8a47-8ca8764d998a",
+  "path": "skills/orchestra-auto",
+  "path_key": "skills/orchestra-auto",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

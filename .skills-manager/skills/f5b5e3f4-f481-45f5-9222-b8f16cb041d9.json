@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "f5b5e3f4-f481-45f5-9222-b8f16cb041d9",
+  "path": "skills/engineering/wayfinder",
+  "path_key": "skills/engineering/wayfinder",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

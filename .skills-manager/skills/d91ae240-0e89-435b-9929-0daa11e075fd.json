@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "d91ae240-0e89-435b-9929-0daa11e075fd",
+  "path": "skills/engineering/retro",
+  "path_key": "skills/engineering/retro",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

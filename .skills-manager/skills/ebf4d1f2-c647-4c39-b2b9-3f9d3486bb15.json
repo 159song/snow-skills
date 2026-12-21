@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "ebf4d1f2-c647-4c39-b2b9-3f9d3486bb15",
+  "path": "skills/engineering/setup-snow-skills",
+  "path_key": "skills/engineering/setup-snow-skills",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

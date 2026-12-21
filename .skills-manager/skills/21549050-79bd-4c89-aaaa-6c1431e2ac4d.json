@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "21549050-79bd-4c89-aaaa-6c1431e2ac4d",
+  "path": "skills/books/clean-code",
+  "path_key": "skills/books/clean-code",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

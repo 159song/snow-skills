@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "c5bf2887-c657-4dbe-ac1d-f44b59ff50fc",
+  "path": "skills/books/a-philosophy-of-software-design",
+  "path_key": "skills/books/a-philosophy-of-software-design",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

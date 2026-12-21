@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "12602cff-14ee-45bc-a51f-c1eb63ec81a8",
+  "path": "skills/engineering/to-spec",
+  "path_key": "skills/engineering/to-spec",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

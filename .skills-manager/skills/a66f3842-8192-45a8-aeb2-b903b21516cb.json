@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "a66f3842-8192-45a8-aeb2-b903b21516cb",
+  "path": "skills/productivity/to-questionnaire",
+  "path_key": "skills/productivity/to-questionnaire",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

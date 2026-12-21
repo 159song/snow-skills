@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "3f9f346e-b4b7-4de2-9be9-4ff0a6d15777",
+  "path": "skills/books/patterns-of-enterprise-application-architecture",
+  "path_key": "skills/books/patterns-of-enterprise-application-architecture",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "01093cc2-4020-415a-8968-490b1ce699e7",
+  "path": "skills/engineering/ask-snow",
+  "path_key": "skills/engineering/ask-snow",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

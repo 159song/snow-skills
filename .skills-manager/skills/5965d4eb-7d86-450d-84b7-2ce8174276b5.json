@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "5965d4eb-7d86-450d-84b7-2ce8174276b5",
+  "path": "skills/engineering/to-tickets",
+  "path_key": "skills/engineering/to-tickets",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

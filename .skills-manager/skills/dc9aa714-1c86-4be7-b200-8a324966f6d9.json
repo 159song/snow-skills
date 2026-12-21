@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "dc9aa714-1c86-4be7-b200-8a324966f6d9",
+  "path": "skills/books/refactoring",
+  "path_key": "skills/books/refactoring",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}

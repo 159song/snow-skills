@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "skill_id": "6dfa9d5b-91bf-4a83-8008-ef4f1fe288b7",
+  "path": "skills/rag-lifecycle",
+  "path_key": "skills/rag-lifecycle",
+  "enabled": true,
+  "tags": [],
+  "source": {
+    "type": "import",
+    "ref": null,
+    "subpath": null,
+    "branch": null
+  }
+}
