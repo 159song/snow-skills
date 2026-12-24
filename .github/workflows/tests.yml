@@ -68,5 +68,6 @@ jobs:
             tests.test_doc_contract \
             tests.test_visual_evidence \
             tests.test_learn_socratic \
+            tests.test_review \
             tests.test_plugin_integration \
             tests.test_guard_merge_push
