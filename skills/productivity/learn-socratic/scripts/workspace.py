@@ -3,6 +3,8 @@
 
     workspace.py init <slug> [--title TITLE]   create or refresh ./learning/<slug>/
     workspace.py check <slug>                  validate ./learning/<slug>/state.js
+    workspace.py snapshot <slug>               read state and revision
+    workspace.py save <slug> <revision>        validated replacement from JSON stdin
     workspace.py serve                         start (or reuse) the static server for ./learning/
     workspace.py status                        say whether that server is running
     workspace.py stop                          stop it
@@ -20,6 +22,8 @@ Standard library only.
 
 import argparse
 import datetime
+import fcntl
+import hashlib
 import html
 import json
 import os
@@ -31,9 +35,11 @@ import signal
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parents[1]
@@ -100,7 +106,72 @@ def parse_time(value):
 
 def write_state(path, state):
     text = STATE_PREFIX + json.dumps(state, ensure_ascii=False, indent=2) + ";\n"
-    path.write_text(text, encoding="utf-8")
+    fd, filename = tempfile.mkstemp(dir=path.parent)
+    tmp = Path(filename)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            out.write(text)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+@contextmanager
+def locked(topic):
+    """Lock the directory, since atomic replacement changes the state file inode."""
+    fd = os.open(topic, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def revision(state):
+    return hashlib.sha256(json.dumps(state, sort_keys=True).encode()).hexdigest()
+
+
+def topic_path(root, slug):
+    if not SLUG.fullmatch(slug):
+        raise ValueError("无效主题目录名")
+    topic = Path(root).expanduser().resolve() / slug
+    if topic.is_symlink() or (topic / STATE_FILE).is_symlink():
+        raise ValueError("主题或进度文件不能是符号链接")
+    return topic
+
+
+def plans(state):
+    return {item["id"]: item["review"] for item in state["subskills"] if "review" in item}
+
+
+def commit_state(topic, state, *, previous=None):
+    state["updated_at"] = now_iso()
+    errors, _ = check_state(topic, state)
+    if errors:
+        raise ValueError("，".join(errors))
+    if previous is not None and plans(previous) != plans(state):
+        raise ValueError("复习计划请用 review.py 更新")
+    write_state(topic / STATE_FILE, state)
+
+
+def cmd_snapshot(args):
+    state = read_state(topic_path(args.root, args.slug) / STATE_FILE)
+    print(json.dumps({"revision": revision(state), "state": state}, ensure_ascii=False))
+
+
+def cmd_save(args):
+    topic = topic_path(args.root, args.slug)
+    state = json.load(sys.stdin)
+    if not isinstance(state, dict):
+        raise ValueError("需要完整的 JSON 对象")
+    with locked(topic):
+        old = read_state(topic / STATE_FILE)
+        if revision(old) != args.revision:
+            raise ValueError("进度已变化，请重新读取并合并")
+        commit_state(topic, state, previous=old)
+    print("status: ok")
 
 
 def read_state(path):
@@ -178,22 +249,10 @@ def cmd_init(args):
     if not SLUG.match(args.slug):
         print("error: 主题目录名只能用小写字母、数字和连字符，例如 rust-ownership")
         return 2
-    root = Path(args.root).resolve()
+    root = Path(args.root).expanduser().resolve()
     root_is_new = not root.exists()
-    topic = root / args.slug
-    topic_is_new = not (topic / STATE_FILE).exists()
-    title = args.title or args.slug
-
-    for name in ("lessons", "reference", "assets"):
-        (topic / name).mkdir(parents=True, exist_ok=True)
-    for name in SHIPPED_FILES:
-        shutil.copyfile(TEMPLATE_DIR / name, topic / name)
-    if topic_is_new:
-        write_state(topic / STATE_FILE, empty_state(title))
-    for name, stub in (("MISSION.md", MISSION_STUB), ("RESOURCES.md", RESOURCES_STUB)):
-        if not (topic / name).exists():
-            (topic / name).write_text(stub.format(title=title), encoding="utf-8")
-    write_root_index(root)
+    topic = topic_path(root, args.slug)
+    topic_is_new = init_topic(topic, args.title or args.slug)
 
     print(f"status: {'created' if topic_is_new else 'refreshed'}")
     print(f"workspace: {topic}")
@@ -204,15 +263,58 @@ def cmd_init(args):
     return 0
 
 
+def init_topic(topic, title):
+    topic.mkdir(parents=True, exist_ok=True)
+    with locked(topic):
+        fresh = not (topic / STATE_FILE).exists()
+        for name in ("lessons", "reference", "assets"):
+            (topic / name).mkdir(exist_ok=True)
+        for name in SHIPPED_FILES:
+            shutil.copyfile(TEMPLATE_DIR / name, topic / name)
+        if fresh:
+            write_state(topic / STATE_FILE, empty_state(title))
+        for name, stub in (("MISSION.md", MISSION_STUB), ("RESOURCES.md", RESOURCES_STUB)):
+            if not (topic / name).exists():
+                (topic / name).write_text(stub.format(title=title), encoding="utf-8")
+    write_root_index(topic.parent)
+    return fresh
+
+
 # -------------------------------------------------------------------------------------- check
 
 
-def check_state(topic):
+def review_errors(plan, where):
+    if not isinstance(plan, dict):
+        return [f"{where} 必须是对象"]
+    errors = []
+    for key in ("due", "last_attempt_day"):
+        value = plan.get(key)
+        try:
+            if datetime.date.fromisoformat(value).isoformat() != value:
+                raise ValueError
+        except (ValueError, TypeError):
+            errors.append(f"{where}.{key} 必须是 YYYY-MM-DD")
+    if not errors and plan["due"] <= plan["last_attempt_day"]:
+        errors.append(f"{where}.due 必须晚于上次练习")
+    streak = plan.get("streak")
+    if type(streak) is not int or streak < 0:
+        errors.append(f"{where}.streak 必须是非负整数")
+    promoted = plan.get("promoted_at", 0)
+    if type(promoted) is not int or (type(streak) is int and not 0 <= promoted <= streak):
+        errors.append(f"{where}.promoted_at 超出连续通过次数")
+    for key in ("prompt", "source", "kind"):
+        if not isinstance(plan.get(key), str) or not plan[key].strip():
+            errors.append(f"{where}.{key} 必须是非空字符串")
+    return errors
+
+
+def check_state(topic, state=None):
     """Return (errors, warnings) for the workspace at `topic`."""
     errors, warnings = [], []
     path = topic / STATE_FILE
     try:
-        state = read_state(path)
+        if state is None:
+            state = read_state(path)
     except OSError as error:
         return [f"读不到 {path}：{error}"], warnings
     except ValueError as error:
@@ -250,8 +352,10 @@ def check_state(topic):
         if not isinstance(item, dict):
             errors.append(f"{where} 必须是对象")
             continue
+        if "review" in item:
+            errors.extend(review_errors(item["review"], f"{where}.review"))
         ident = item.get("id")
-        if not isinstance(ident, str) or not SLUG.match(ident):
+        if not isinstance(ident, str) or not SLUG.fullmatch(ident):
             errors.append(f"{where}.id 只能用小写字母、数字和连字符，例如 borrow-rules")
         elif ident in ids:
             errors.append(f"{where}.id 重复：{ident}")
@@ -267,7 +371,7 @@ def check_state(topic):
             errors.append(f"{where}.note 必须是字符串")
 
     focus = state.get("focus")
-    if focus is not None and focus not in ids:
+    if focus is not None and (not isinstance(focus, str) or focus not in ids):
         errors.append(f"`focus` 指向不存在的子技能：{focus!r}")
 
     records = state.get("records")
@@ -285,7 +389,7 @@ def check_state(topic):
             parse_time(item.get("at"))
         except ValueError:
             errors.append(f"{where}.at 必须是 ISO 8601 时间")
-        if item.get("subskill") not in ids:
+        if not isinstance(item.get("subskill"), str) or item["subskill"] not in ids:
             errors.append(f"{where}.subskill 指向不存在的子技能：{item.get('subskill')!r}")
         if not isinstance(item.get("question"), str) or not item["question"].strip():
             errors.append(f"{where}.question 必须是非空字符串")
@@ -313,7 +417,7 @@ def check_state(topic):
             name = item.get("file")
             if not isinstance(item.get("title"), str) or not item["title"].strip():
                 errors.append(f"{where}.title 必须是非空字符串")
-            if item.get("subskill") not in ids:
+            if not isinstance(item.get("subskill"), str) or item["subskill"] not in ids:
                 errors.append(f"{where}.subskill 指向不存在的子技能：{item.get('subskill')!r}")
             if not isinstance(name, str) or not pattern.match(name):
                 errors.append(f"{where}.file 的写法应当像 {example}")
@@ -339,7 +443,7 @@ def is_level(value, low=0):
 
 
 def cmd_check(args):
-    topic = Path(args.root).resolve() / args.slug
+    topic = Path(args.root).expanduser().resolve() / args.slug
     errors, warnings = check_state(topic)
     for warning in warnings:
         print(f"warning: {warning}")
@@ -440,7 +544,7 @@ def manual_command(root):
 
 
 def cmd_serve(args):
-    root = Path(args.root).resolve()
+    root = Path(args.root).expanduser().resolve()
     if not root.is_dir():
         print(f"error: {root} 不存在；先运行 init")
         return 1
@@ -513,7 +617,7 @@ def start_server(root, record, bind, first, strict):
 
 
 def cmd_status(args):
-    root = Path(args.root).resolve()
+    root = Path(args.root).expanduser().resolve()
     info = read_server(root)
     if info and is_ours(info):
         describe(root, info, "running")
@@ -523,7 +627,7 @@ def cmd_status(args):
 
 
 def cmd_stop(args):
-    root = Path(args.root).resolve()
+    root = Path(args.root).expanduser().resolve()
     info = read_server(root)
     if not info or not is_ours(info):
         (root / SERVER_FILE).unlink(missing_ok=True)
@@ -559,6 +663,13 @@ def main(argv=None):
     init.add_argument("slug")
     init.add_argument("--title", help="主题的显示名，只在新建时使用")
     init.set_defaults(run=cmd_init)
+    snapshot = commands.add_parser("snapshot", help="读取完整进度与版本")
+    snapshot.add_argument("slug")
+    snapshot.set_defaults(run=cmd_snapshot)
+    save = commands.add_parser("save", help="从标准输入校验并原子保存完整 JSON")
+    save.add_argument("slug")
+    save.add_argument("revision")
+    save.set_defaults(run=cmd_save)
     check = commands.add_parser("check", help="校验一个主题的 state.js")
     check.add_argument("slug")
     check.set_defaults(run=cmd_check)
@@ -568,7 +679,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         return args.run(args)
-    except OSError as error:
+    except (OSError, ValueError) as error:
         # A read-only directory or a sandbox that forbids the write: say so in one line.
         print("status: failed")
         print(f"reason: {error}")

@@ -33,7 +33,7 @@ codex plugin add snow-skills@snow-skills
 ```bash
 mkdir -p ~/.local/share/snow-skills
 plugin_src=$(mktemp -d ~/.local/share/snow-skills/local.XXXXXXXX)
-git archive HEAD .claude-plugin .codex-plugin skills output-styles README.md LICENSE | tar -x -C "$plugin_src"
+git archive HEAD .claude-plugin .codex-plugin skills output-styles hooks README.md LICENSE | tar -x -C "$plugin_src"
 codex plugin marketplace add "$plugin_src"
 codex plugin add snow-skills@snow-skills
 ```
@@ -85,6 +85,31 @@ codex plugin add snow-skills@snow-skills
 
 ## 用 learn-socratic 学习
 
+### 开发收尾和次日复习（0.4.0）
+
+| 你想做什么 | Claude Code | Codex |
+|---|---|---|
+| 先讲一遍，不写文件 | `/snow-skills:learn-socratic 复述刚才的实现` | 输入 `$` 选 snow-skills 的 learn-socratic，输入「复述刚才的实现」 |
+| 复述并保存一道题 | `/snow-skills:learn-socratic 复述刚才的修复，加入复习` | 同一技能输入「复述刚才的修复，加入复习」 |
+| 开工前复习 | `/snow-skills:learn-socratic 今日复习` | 同一技能输入「今日复习」 |
+
+收尾时用交付证据挑一个技术判断。你先讲，导师核对实现、追问一个缺口，让你重讲或换个条件验证。短练不要求 Orca，不做整课摸底，也不开网页。默认只在对话中进行。说「加入复习」并完成首次作答后，才写入个人复习目录。建议每天只选一个关键决策。
+
+次日换个对话说「今日复习」。每次只出一题，答后核对，默认最多 3 题或 5 分钟。按时独立通过会在第 1、3、7、14、30 天复习，之后每 30 天维护。需提示或有遗漏就次日重试。首次保存、一次口头答对都不会直接判为独立掌握。手动触发，不发送定时通知。
+
+持久复习使用 Python 3.10+ 标准库，支持 Linux、macOS 和 WSL。两端默认读写同机的 `~/snow-learning/learning/<主题>/state.js`。可选配置如下，让两个客户端继承相同设置。
+
+```bash
+export LEARN_SOCRATIC_ROOT="$HOME/snow-learning/learning"
+export LEARN_SOCRATIC_TZ=Asia/Shanghai
+# 需要时选入已有课程，保留原位置，答题会写回原目录
+# export LEARN_SOCRATIC_EXTRA_ROOTS="$HOME/project-a/learning:$HOME/project-b/learning"
+```
+
+只有显式加入的子技能会进入日期队列。旧主题无需迁移。不同设备或独立云环境不会自动同步。目录不可写时只保留对话进度。记录中避免放私有源码和敏感信息。详见[费曼复述](skills/productivity/learn-socratic/FEYNMAN.md)和[复习命令](skills/productivity/learn-socratic/REVIEW.md)。
+
+### 原有课程模式
+
 说「教我 X」「考考我 X」时，`learn-socratic` 用简单模式：一次问一个问题，一切都在对话里，不创建文件。
 
 要保存进度并在浏览器里看，用完整模式：
@@ -114,7 +139,7 @@ codex plugin add snow-skills@snow-skills
 | `dg-piagent` | 源自 buchidonggua/dg-ai-notes，已独立演进 | pi-agent / @earendil-works/pi-coding-agent SDK 开发：创建 agent、自定义工具、企业内网接口接入评估等 |
 | `engineering/*`（20 个） | 源自 mattpocock/skills（翻译），已独立演进 | TDD、代码评审、领域建模、诊断 bug、spec/工单流等工程方法论；`ask-snow` 是路由器，`setup-snow-skills` 做仓库级配置 |
 | `productivity/*`（6 个） | 源自 mattpocock/skills（翻译），已独立演进 | grilling 追问、交接、问卷、写作等生产力 skill |
-| `productivity/learn-socratic` | janestreet/agent_skills 的 `socratic-tutor`（翻译收录，已改名），完整模式为原创并吸收了 mattpocock 的 `teach` | 苏格拉底式辅导：摸底定级、0–5 级技能图、一次只问一个问题、间隔复习、结业考核。简单模式只在对话里进行；完整模式建工作区、进度面板和讲解页，见[上文](#用-learn-socratic-学习) |
+| `productivity/learn-socratic` | janestreet/agent_skills 的 `socratic-tutor`（翻译收录，已改名），完整模式为原创并吸收了 mattpocock 的 `teach` | 苏格拉底式辅导：费曼复述、跨主题到期复习、摸底定级、0–5 级技能图、一次只问一个问题、间隔复习、结业考核。简单模式只在对话里进行；完整模式建工作区、进度面板和讲解页，见[上文](#用-learn-socratic-学习) |
 | `productivity/i-have-adhd` | ayghri/i-have-adhd（翻译收录，只收核心 skill） | 手动开启的输出规则：第一行给下一步动作、多步编号、每轮重述状态、不跑题 |
 | `books/*`（14 个） | 源自 ciembor/agent-rules-books，已独立演进 | 手动调用（`/snow-skills:<书名>`）。14 本经典软件工程书提炼的规则集（mini/nano/full 三档）：整洁代码、整洁架构、DDD 三部曲、重构、DDIA、PoEAA、发布！、程序员修炼之道等 |
 
